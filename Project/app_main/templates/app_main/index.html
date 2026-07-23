@@ -1,11 +1,42 @@
 {% extends 'app_main/base.html' %}
-{% block title %}home{% endblock %}
+{% load i18n %}
+
+{% block title %}{% translate "Home" %} | Planteer{% endblock %}
 
 {% block content %}
+<section class="text-center py-5">
+    <h1 class="fw-bold">{% translate "Invest in what grows" %}</h1>
+    <p class="lead text-muted">{% translate "Curated investment opportunities, vetted and ready." %}</p>
+    <a href="{% url 'app_main:opportunity_list' %}" class="btn btn-primary btn-lg mt-3">
+        {% translate "Browse opportunities" %}
+    </a>
+</section>
 
-
-
-
-
-{% endblock%}
-
+{% if featured %}
+<section>
+    <h2 class="h4 mb-3">{% translate "Featured opportunities" %}</h2>
+    <div class="row g-4">
+        {% for opportunity in featured %}
+            <div class="col-md-4">
+                <div class="card h-100">
+                    {% if opportunity.image %}
+                        <img src="{{ opportunity.image.url }}" class="card-img-top" alt="{{ opportunity.title }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <span class="badge bg-secondary">{{ opportunity.category.name }}</span>
+                        <h3 class="h5 card-title mt-2">{{ opportunity.title }}</h3>
+                        <p class="card-text">{{ opportunity.description|truncatewords:20 }}</p>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <strong>{{ opportunity.amount }} SAR</strong>
+                        <a href="{{ opportunity.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
+                            {% translate "Details" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

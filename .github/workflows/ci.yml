@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  # Advisories are published against versions we already pin, so a scheduled
+  # run catches new CVEs without waiting for someone to push.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+# A newer push to the same branch makes an in-flight run obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The Django project lives in a subdirectory of the repo.
+  PROJECT_DIR: Project
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Project/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Lint
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ruff check --output-format=github .
+
+      - name: Check formatting
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ruff format --check .
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Django 6.0 supports 3.12+; test the floor and the current release.
+        python-version: ["3.12", "3.13"]
+    env:
+      # Settings raise ImproperlyConfigured without this when DEBUG is off,
+      # which is the default in CI since .env is gitignored.
+      DJANGO_SECRET_KEY: ci-secret-key-not-used-outside-github-actions-runner
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: Project/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Check for missing migrations
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: pytest -q
+
+      - name: Deployment checks
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          DJANGO_ALLOWED_HOSTS: example.com
+          DJANGO_SECURE_SSL_REDIRECT: "true"
+        run: python manage.py check --deploy --fail-level WARNING
+
+  test-postgres:
+    name: Tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: planteer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DJANGO_SECRET_KEY: ci-secret-key-not-used-outside-github-actions-runner
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      # Exercises the psycopg path that production actually uses -- SQLite
+      # would not catch a Postgres-only issue in a constraint or index.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/planteer_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Project/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: pytest -q
+
+  audit:
+    name: pip-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Project/requirements-dev.txt
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+
+      # Audits the pinned requirements rather than the installed environment,
+      # so a vulnerable pin fails here even if nothing imports it yet.
+      - name: Audit runtime dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+      - name: Audit development dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: pip-audit -r requirements-dev.txt --progress-spinner off

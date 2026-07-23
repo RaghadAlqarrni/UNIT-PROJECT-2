@@ -1,0 +1,8 @@
+.navbar-nav {
+    flex: 1;
+    justify-content: center; 
+}
+.main-nav{
+    background-color: black
+  
+}

@@ -1,0 +1,39 @@
+{% extends 'app_main/base.html' %}
+{% load i18n %}
+
+{% block title %}{{ opportunity.title }} | Planteer{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'app_main:opportunity_list' %}">{% translate "Opportunities" %}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ opportunity.title }}</li>
+    </ol>
+</nav>
+
+<article>
+    <h1 class="h3">{{ opportunity.title }}</h1>
+    <p>
+        <span class="badge bg-secondary">{{ opportunity.category.name }}</span>
+        <span class="badge bg-info text-dark">{{ opportunity.get_status_display }}</span>
+    </p>
+
+    {% if opportunity.image %}
+        <img src="{{ opportunity.image.url }}" class="img-fluid rounded mb-3" alt="{{ opportunity.title }}">
+    {% endif %}
+
+    {# linebreaks escapes first, then adds markup -- safe for user-entered text. #}
+    <div class="mb-4">{{ opportunity.description|linebreaks }}</div>
+
+    <dl class="row">
+        <dt class="col-sm-3">{% translate "Target amount" %}</dt>
+        <dd class="col-sm-9">{{ opportunity.amount }} SAR</dd>
+        <dt class="col-sm-3">{% translate "Listed" %}</dt>
+        <dd class="col-sm-9">{{ opportunity.created_at|date:"DATE_FORMAT" }}</dd>
+    </dl>
+
+    {% if opportunity.is_open %}
+        <a href="{% url 'app_main:contact' %}" class="btn btn-primary">{% translate "Enquire about this opportunity" %}</a>
+    {% endif %}
+</article>
+{% endblock %}

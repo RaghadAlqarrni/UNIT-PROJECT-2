@@ -1,0 +1,14 @@
+-r requirements.txt
+
+# Linter + formatter (replaces flake8/black/isort).
+ruff~=0.14
+
+# Dependency vulnerability scanning against the PyPI advisory database.
+pip-audit~=2.9
+
+# Test runner with Django fixtures/db handling.
+pytest>=9.0.3,<10
+pytest-django~=4.11
+
+# Deterministic model instances for tests.
+model-bakery~=1.20

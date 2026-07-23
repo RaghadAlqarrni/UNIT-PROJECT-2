@@ -1,0 +1,28 @@
+# Runtime dependencies
+# Python 3.12+ required (Django 6.0 dropped support for 3.11 and below).
+
+# 6.0.7 is the first 6.0.x without the PYSEC-2026-198/201/2090/2091/2092
+# advisories that affect 6.0.3. Patch release -- no API changes.
+Django==6.0.7
+
+# Settings / secrets loaded from .env instead of hardcoded literals.
+python-dotenv~=1.1
+
+# Parses a single DATABASE_URL into Django's DATABASES dict, so local SQLite
+# and production PostgreSQL differ only by an env var.
+dj-database-url~=3.0
+
+# PostgreSQL driver (psycopg 3). Harmless to install alongside SQLite dev use.
+psycopg[binary]~=3.2
+
+# Required by models.ImageField (Opportunity.image).
+# 12.3.0 clears ~20 advisories affecting the 11.3 line, several of them
+# reachable from decoding untrusted uploads -- exactly what ImageField does.
+Pillow>=12.3.0,<13
+
+# Serves hashed static files from the app server; pairs with STORAGES below.
+whitenoise~=6.9
+
+# Production WSGI/ASGI server. gunicorn does not run on Windows -- install it
+# only in the Linux deployment environment:
+#   gunicorn~=23.0
