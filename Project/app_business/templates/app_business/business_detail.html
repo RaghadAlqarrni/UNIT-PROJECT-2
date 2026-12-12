@@ -1,5 +1,5 @@
 {% extends 'app_main/base.html' %}
-{% load static %}
+{% load static humanize %}
 
 {% block title %}Investment opportunities{% endblock %}
 
@@ -58,27 +58,32 @@
 }
 </style>
 
-{% if user.is_authenticated and user.investorprofile %}
+{% if user.is_authenticated and user.investorprofile or user.is_staff %}
+<h2 class="text-center fw-bold mt-4">Investment opportunities</h2>
+<p class="text-center text-soft">Approved projects that are raising money now.</p>
 <div class="card-container">
     {% for project in projects %}
         <div class="card">
-            {% if project.project_image %}
-                <img class="card-img-top" src="{{ project.project_image.url }}" alt="Project Image">
-            {% else %}
-                <img class="card-img-top" src="{% static 'img/saudi-bg.webp' %}" alt="Default image">
-            {% endif %}
+            <img class="card-img-top" src="{{ project.image_url }}" alt="{{ project.project_name }}">
             <div class="card-body">
                 <h5 class="card-title">{{ project.project_name }}</h5>
+                <p class="card-text small text-secondary">{{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}</p>
                 <p class="card-text">{{ project.description|truncatewords:20 }}</p>
-                <a href="{% url 'app_business:project_opp' project.id %}" class="btn">details →</a>
+                <div class="funding-bar mb-1"><span style="width: {{ project.funding_bar_width }}%"></span></div>
+                <p class="small text-secondary mb-3">{{ project.funding_percentage|floatformat:0 }}% of {{ project.funding_required|floatformat:0|intcomma }} SAR</p>
+                <a href="{% url 'app_business:project_opp' project.id %}" class="btn px-4">View details</a>
             </div>
         </div>
+    {% empty %}
+        <p class="text-soft">No open projects right now. Please check back soon.</p>
     {% endfor %}
 </div>
 {% else %}
 <div class="container text-center my-5">
-    <h3 class="text-muted mb-3">You must be signed in as an investor to view investment opportunities.</h3>
-    <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn btn-outline-success">Sign In as Investor</a>
+    <div class="panel d-inline-block px-5">
+        <h4 class="mb-3">Sign in as an investor to view investment opportunities.</h4>
+        <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn px-4">Sign in</a>
+    </div>
 </div>
 {% endif %}
 {% endblock %}

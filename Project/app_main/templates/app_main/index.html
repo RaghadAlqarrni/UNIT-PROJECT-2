@@ -1,6 +1,6 @@
 {% extends 'app_main/base.html' %}
 {% load static %}
-{% block title %}Index{% endblock %}
+{% block title %}Namaa - Invest in Saudi startups{% endblock %}
 {% block content %}
 
 <div class="main-div">
@@ -8,8 +8,8 @@
     <!-- Header Section -->
     <div class="div-text">
         <div class="text">
-            <h2>"Invest smartly and discover <br> new opportunities to grow your wealth."</h2>
-            <p>"Our platform is a unique destination for smart digital investments<br> offering innovative tools and insights to help you grow your wealth with confidence."</p>
+            <h2>Invest smartly and discover <br> new opportunities to grow your wealth.</h2>
+            <p class="text-soft">Namaa connects Saudi founders with investors. Browse vetted projects, read an AI due-diligence brief,<br> and invest from your wallet in a few clicks.</p>
             <a href="{% url 'accounts:sign_up' %}" class="btn">Sign Up as Investor</a>
         </div>
     </div>
@@ -20,7 +20,7 @@
 
     <!-- Features Section -->
     <div class="container mt-2">
-        <h3 class="text-center">Investment Opportunities</h3>
+        <h3 class="text-center mt-5">Why Namaa</h3>
         <div class="row text-center">
             <div class="col-md-4">
                 <span class="material-symbols-outlined fs-1">query_stats</span>
@@ -28,9 +28,9 @@
                 <p>Find new opportunities and grow your portfolio.</p>
             </div>
             <div class="col-md-4">
-                <span class="material-symbols-outlined fs-1">autorenew</span>
-                <h5>Promising Returns</h5>
-                <p>Invest in campaigns and enjoy rewarding profits.</p>
+                <span class="material-symbols-outlined fs-1">auto_awesome</span>
+                <h5>AI due-diligence brief</h5>
+                <p>Get the risks, numbers to verify and questions to ask before you invest.</p>
             </div>
             <div class="col-md-4">
                 <span class="material-symbols-outlined fs-1">trackpad_input</span>
@@ -43,35 +43,29 @@
     <!-- Projects Section -->
     {% if user.is_authenticated %}
     <div class="container my-5 text-center">
-        <h2 class="mb-4 text-success">Explore the Latest Investment Opportunities</h2>
+        <h2 class="mb-4 section-title">Latest investment opportunities</h2>
         <div class="row justify-content-center">
             {% for project in projects %}
-                <div class="col-md-6 col-lg-5 mb-4">
+                <div class="col-md-6 col-lg-4 mb-4">
                     <div class="card h-100 shadow" style="border-radius: 20px;">
-                        {% if project.project_image %}
-                            <img src="{{ project.project_image.url }}" class="card-img-top" alt="Project Image"
-                                 style="height: 250px; object-fit: cover; border-top-left-radius: 20px; border-top-right-radius: 20px;">
-                        {% else %}
-                            <img src="{% static 'img/placeholder.jpg' %}" class="card-img-top" alt="Placeholder"
-                                 style="height: 250px; object-fit: cover; border-top-left-radius: 20px; border-top-right-radius: 20px;">
-                        {% endif %}
+                        <img src="{{ project.image_url }}" class="card-img-top" alt="{{ project.project_name }}" style="height: 220px; object-fit: cover; border-top-left-radius: 20px; border-top-right-radius: 20px;">
                         <div class="card-body text-start">
                             <h5 class="card-title">{{ project.project_name }}</h5>
                             <p class="card-text text-muted mb-1"><strong>Founder:</strong> {{ project.founder_name }}</p>
-                            <p class="card-text text-muted mb-1"><strong>Sector:</strong> {{ project.sector }}</p>
+                            <p class="card-text text-muted mb-1"><strong>Sector:</strong> {{ project.get_sector_display }}</p>
                             <p class="card-text">{{ project.description|truncatewords:20 }}</p>
-                            <a href="{% url 'app_business:project_opp' project.id %}" class="btn btn-success mt-2 px-4">View Project</a>
+                            <a href="{% url 'app_business:project_opp' project.id %}" class="btn mt-2 px-4">View project</a>
                         </div>
                     </div>
                 </div>
             {% empty %}
-                <p class="text-muted">No projects available at the moment.</p>
+                <p class="text-soft">No projects available at the moment.</p>
             {% endfor %}
         </div>
     </div>
     {% else %}
     <div class="container text-center my-5">
-        <h4 class="text-muted">Please <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn">sign in</a> to view investment opportunities.</h4>
+        <h4 class="text-soft">Please <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn px-3">sign in</a> to view investment opportunities.</h4>
     </div>
     {% endif %}
 

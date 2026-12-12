@@ -9,7 +9,7 @@
     <div class="d-flex align-items-center">
       <img src="{% static 'img/profle.png' %}" class="rounded-circle me-3" width="70" height="70" alt="Investor Avatar">
       <div>
-        <h4 class="mb-1 text-white">{{ investor.user.get_full_name }}</h4>
+        <h4 class="mb-1 text-white">{{ investor.user.get_full_name|default:investor.user.username }}</h4>
         <small class="text-white-50">{{ investor.user.email }}</small>
       </div>
     </div>
@@ -25,8 +25,8 @@
     </div>
     <div class="col-md-4">
       <div class="p-3" style="background-color: #6AA894; color: white; border-radius: 12px;">
-        <h6>ROI</h6>
-        <strong>{{ investor.roi }}%</strong>
+        <h6>Wallet balance</h6>
+        <strong>{{ wallet_balance|floatformat:2|intcomma }} SAR</strong>
       </div>
     </div>
     <div class="col-md-4">
@@ -53,10 +53,10 @@
         <tbody>
             {% for inv in investments %}
               <tr>
-                <td>{{ inv.project.project_name }}</td>
-                <td>${{ inv.amount }}</td>
-                <td>{{ inv.project.status }}</td>
-                <td>{{ inv.project.funding_percentage }}%</td>
+                <td><a class="text-success fw-semibold" href="{% url 'app_business:project_opp' inv.project.id %}">{{ inv.project.project_name }}</a></td>
+                <td>{{ inv.amount|floatformat:2|intcomma }} SAR</td>
+                <td>{{ inv.project.get_status_display }}</td>
+                <td>{{ inv.project.funding_percentage|floatformat:0 }}%</td>
               </tr>
             {% endfor %}
           </tbody>          

@@ -1,17 +1,44 @@
 {% extends 'app_main/base.html' %}
-
+{% load humanize %}
+{% block title %}Invest in {{ project.project_name }} - Namaa{% endblock %}
 {% block content %}
-<div class="container my-5 text-white">
-    <h3>Invest in {{ project.project_name }}</h3>
-    <p>Funding Goal: {{ project.funding_required }} | Raised: {{ project.amount_raised }}</p>
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="panel">
+                <a href="{% url 'app_business:project_opp' project.id %}" class="text-success small"><i class="fas fa-arrow-left me-1"></i> Back to project</a>
+                <h3 class="mt-2 mb-1">Invest in {{ project.project_name }}</h3>
+                <p class="text-muted mb-4">{{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}</p>
 
-    <form method="POST">
-        {% csrf_token %}
-        <div class="form-group">
-            <label>Investment Amount (SAR)</label>
-            {{ form.amount }}
+                <div class="row g-3 mb-4 text-center">
+                    <div class="col-6">
+                        <div class="border rounded-3 p-3">
+                            <div class="text-muted small">Your wallet</div>
+                            <div class="fw-bold fs-5">{{ wallet_balance|floatformat:2|intcomma }} SAR</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded-3 p-3">
+                            <div class="text-muted small">Still needed</div>
+                            <div class="fw-bold fs-5">{{ remaining|floatformat:0|intcomma }} SAR</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+                    <label for="{{ form.amount.id_for_label }}" class="form-label fw-semibold">Amount (SAR)</label>
+                    {{ form.amount }}
+                    {% for error in form.amount.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    <div class="form-text">{{ form.amount.help_text }}</div>
+                    <button type="submit" class="btn w-100 py-2 fw-bold mt-4">Confirm investment</button>
+                </form>
+
+                {% if wallet_balance <= 0 %}
+                <p class="small text-muted mt-3 mb-0">Your wallet is empty. <a href="{% url 'wallet:diposit' %}" class="text-success">Add money first</a>.</p>
+                {% endif %}
+            </div>
         </div>
-        <button type="submit" class="btn btn-warning mt-3">Confirm Investment</button>
-    </form>
+    </div>
 </div>
 {% endblock %}

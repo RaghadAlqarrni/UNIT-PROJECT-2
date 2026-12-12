@@ -229,3 +229,74 @@ main {
 }
 
 
+
+/* ---------- 2026 refresh: shared components ---------- */
+html, body { overflow-x: clip; }
+:root {
+    --namaa-green: #006c48;
+    --namaa-green-dark: #005640;
+    --namaa-gold: #F5CA41;
+    --namaa-ink: #1d2b26;
+}
+.text-soft { color: rgba(255, 255, 255, 0.82) !important; }
+.section-title { color: var(--namaa-gold); font-weight: 600; }
+
+.panel {
+    background: #fff;
+    color: var(--namaa-ink);
+    border-radius: 18px;
+    padding: 1.75rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+.panel .text-muted { color: #5f6f69 !important; }
+.panel h1, .panel h2, .panel h3, .panel h4, .panel h5 { color: var(--namaa-ink); }
+
+.stat {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+}
+.stat .label { font-size: 0.85rem; color: rgba(255, 255, 255, 0.75); }
+.stat .value { font-size: 1.4rem; font-weight: 700; color: #fff; }
+
+.funding-bar { height: 8px; background: #e6ece9; border-radius: 99px; overflow: hidden; }
+.funding-bar > span { display: block; height: 100%; background: var(--namaa-gold); border-radius: 99px; }
+
+.project-hero-img {
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+    border-radius: 18px;
+    background: #fff;
+}
+
+.btn-outline-light-pill {
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    color: #fff;
+    background: transparent;
+    border-radius: 40px;
+}
+.btn-outline-light-pill:hover { background: #fff; color: var(--namaa-green); }
+
+/* AI analyst */
+.ai-card { border-top: 5px solid var(--namaa-gold); }
+.ai-badge {
+    display: inline-flex; align-items: center; gap: .35rem;
+    background: #fff4cf; color: #6b5200; border-radius: 99px;
+    padding: .2rem .7rem; font-size: .8rem; font-weight: 600;
+}
+.ai-card h6 { font-weight: 700; margin-top: 1.25rem; }
+.ai-card ul { padding-left: 1.1rem; margin-bottom: 0; }
+.ai-card li { margin-bottom: .35rem; }
+.severity { font-size: .72rem; font-weight: 700; text-transform: uppercase; border-radius: 6px; padding: .1rem .45rem; margin-right: .4rem; }
+.severity-high { background: #fde2e1; color: #a1251f; }
+.severity-medium { background: #fff1d6; color: #8a5a00; }
+.severity-low { background: #e3f3ea; color: #1f6b44; }
+.ai-disclaimer { font-size: .8rem; color: #5f6f69; border-top: 1px solid #e6ece9; padding-top: .75rem; margin-top: 1.25rem; }
+
+@media (max-width: 768px) {
+    .text h2 { font-size: 2rem; }
+    .img-div, .imgg-div { display: none; }
+    .panel { padding: 1.25rem; }
+}
