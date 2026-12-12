@@ -1,182 +1,54 @@
 {% extends 'app_main/base.html' %}
-{% block title %}deposit{% endblock %}
 {% load static %}
+{% block title %}Add money - Namaa{% endblock %}
 {% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center align-items-center g-5">
+        <div class="col-lg-5">
+            <div class="panel">
+                <h3 class="mb-1">Add money to your wallet</h3>
+                <p class="text-muted mb-3">Pay by card. Your wallet balance is used for investments.</p>
+                <div class="alert alert-warning small py-2" role="alert">
+                    <i class="fas fa-flask me-1"></i> Demo mode: no real charge is made. Use a test card such as 4111 1111 1111 1111.
+                    Card details are validated and then discarded; only the last 4 digits are kept.
+                </div>
 
-<main>
-    <section>
-        <div class="container p-4">
-            <div class="row align-items-center"> 
-                <div class="col-md-8">
-                    <div class="wd">
-                        <h1 class="p-4">Your adding money to your <br> wallet</h1>
-                        <div class="button">
-                            <button class="btn" onclick="openPopup()">Credit/Debit Card Payment</button>
-                        </div>   
+                <form method="POST" novalidate autocomplete="off">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="id_card_number">Card number</label>
+                        <input type="text" inputmode="numeric" id="id_card_number" name="card_number" class="form-control {% if form.card_number.errors %}is-invalid{% endif %}" placeholder="1234 5678 9012 3456" autocomplete="cc-number">
+                        {% for e in form.card_number.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                     </div>
-                </div>
-                <div class="col-md-4"> 
-                    <div class="pt-2 mobile-image">
-                        <img src="{% static 'img/Mobile-Payment.png' %}" alt="Mobile Payment" class="img-fluid">                 
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="id_card_name">Name on card</label>
+                        <input type="text" id="id_card_name" name="card_name" value="{{ form.card_name.value|default:'' }}" class="form-control {% if form.card_name.errors %}is-invalid{% endif %}" autocomplete="cc-name">
+                        {% for e in form.card_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                     </div>
-                </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold" for="id_expiry_date">Expiry</label>
+                            <input type="text" id="id_expiry_date" name="expiry_date" value="{{ form.expiry_date.value|default:'' }}" class="form-control {% if form.expiry_date.errors %}is-invalid{% endif %}" placeholder="MM/YY" autocomplete="cc-exp">
+                            {% for e in form.expiry_date.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold" for="id_cvv">CVV</label>
+                            <input type="password" inputmode="numeric" id="id_cvv" name="cvv" class="form-control {% if form.cvv.errors %}is-invalid{% endif %}" placeholder="123" autocomplete="cc-csc">
+                            {% for e in form.cvv.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" for="id_amount">Amount (SAR)</label>
+                        <input type="number" min="1" step="1" id="id_amount" name="amount" value="{{ form.amount.value|default:'' }}" class="form-control form-control-lg {% if form.amount.errors %}is-invalid{% endif %}" placeholder="1000">
+                        {% for e in form.amount.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                    </div>
+                    <button type="submit" class="btn w-100 py-2 fw-bold">Add money</button>
+                </form>
             </div>
         </div>
-    </section>
-
-    <div id="payment-popup" class="popup">
-        <div class="popup-content text-dark">
-            <span class="close" onclick="closePopup()">&times;</span>
-            <h2>Credit/Debit Card Payment</h2>
-            
-            <form id="payment-form" method="POST" action="{% url 'wallet:diposit' %}">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label for="card-number">Card Number</label>
-                    <input type="text" id="card_number" name="card_number" class="form-control" placeholder="1234 5678 9012 3456" required>
-                </div>
-                <div class="form-group">
-                    <label for="card-name">Name on Card</label>
-                    <input type="text" id="card_name" name="card_name" class="form-control" placeholder="raghad" required>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="expiry-date">Expiry Date</label>
-                            <input type="text" id="expiry_date" name="expiry_date" class="form-control" placeholder="MM/YY" required>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="cvv">CVV</label>
-                            <input type="text" id="cvv" name="cvv" class="form-control" placeholder="123" required>
-                        </div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="amount">Amount</label>
-                    <input type="number" id="amount" name="amount" class="form-control" placeholder="100" required>
-                </div>
-                <button type="submit" class="btn btn-primary">Pay Now</button>
-            </form>
+        <div class="col-lg-4 d-none d-lg-block text-center">
+            <img src="{% static 'img/Mobile-Payment.png' %}" alt="" class="img-fluid">
         </div>
     </div>
-
-    <style>
-        .wd {
-            display: flex;
-            flex-direction: column;
-            padding-top: 3rem;
-            gap: 1rem;
-        }
-
-        .button {
-            display: flex;
-            padding-left: 2rem;
-        }
-
-        .btn {
-            border-radius: 40px; 
-            background-color: transparent; 
-            color: white; 
-            border: 2px solid #F5CA41; 
-            padding: 10px 20px; 
-            transition: background-color 0.3s, color 0.3s; 
-        }
-
-        .btn:hover {
-            background-color: #F5CA41; 
-            color: #006c48; 
-        }
-
-        .mobile-image img {
-            max-width: 100%;
-            padding-top: 4rem;
-            height: auto; 
-        }
-
-        @media (max-width: 768px) {
-            .mobile-image {
-                display: flex;
-                justify-content: center;
-                padding-left: 0; 
-            }
-        }
-
-        .popup {
-            display: none; 
-            position: fixed; 
-            z-index: 1; 
-            left: 0;
-            top: 0;
-            width: 100%; 
-            height: 100%; 
-            overflow: auto; 
-            background-color: rgba(0,0,0,0.4); 
-        }
-
-        .popup-content {
-            background-color: #fefefe;
-            margin: 15% auto; 
-            padding: 20px;
-            border: 1px solid #888;
-            width: 80%; 
-            max-width: 600px; 
-            text-align: center;
-        }
-
-        .close {
-            color: #aaa;
-            float: right;
-            font-size: 28px;
-            font-weight: bold;
-        }
-
-        .close:hover,
-        .close:focus {
-            color: black;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-            text-align: left;
-        }
-
-        .form-control {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-
-        .btn-primary {
-            background-color: #F5CA41;
-            color: #006c48;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-    </style>
-
-    <script>
-        function openPopup() {
-            document.getElementById("payment-popup").style.display = "block"; 
-        }
-
-        function closePopup() {
-            document.getElementById("payment-popup").style.display = "none"; 
-        }
-
-        window.onclick = function(event) {
-            if (event.target == document.getElementById("payment-popup")) {
-                closePopup(); 
-            }
-        }
-    </script>
-
-</main>
-
+</div>
 {% endblock %}

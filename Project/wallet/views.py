@@ -1,67 +1,39 @@
-from django.shortcuts import render, redirect
-from django.http import HttpRequest, HttpResponse
-from django.contrib.auth.decorators import login_required
-from .models import *
-from accounts.models import *
-from django.db.models import Sum
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
 
-# Create your views here.
+from accounts.models import Investment
+from .forms import DepositForm
+from .models import Payment
+from .services import available_balance, total_deposits, total_invested
 
 
 @login_required
 def wallet_view(request):
     user = request.user
-
-    total_deposits = Payment.objects.filter(user=user, is_successful=True).aggregate(Sum('amount'))['amount__sum'] or 0
-
-    try:
-        investor = InvestorProfile.objects.get(user=user)
-        total_invested = Investment.objects.filter(investor=investor).aggregate(Sum('amount'))['amount__sum'] or 0
-    except InvestorProfile.DoesNotExist:
-        total_invested = 0
-
-    wallet_balance = total_deposits - total_invested
-
     context = {
-        'wallet_owner': user.username,
-        'wallet_token': 231002,
-        'wallet_balance': wallet_balance,
+        "wallet_owner": user.get_full_name() or user.username,
+        "wallet_balance": available_balance(user),
+        "total_deposits": total_deposits(user),
+        "total_invested": total_invested(user),
+        "payments": Payment.objects.filter(user=user, is_successful=True)[:10],
+        "investments": Investment.objects.filter(investor__user=user).select_related("project")[:10],
     }
-    return render(request, 'wallet/wallet.html', context)
-
+    return render(request, "wallet/wallet.html", context)
 
 
 @login_required
 def diposit(request):
-    if request.method == 'POST':
-        card_number = request.POST.get('card_number')
-        card_name = request.POST.get('card_name')
-        expiry_date = request.POST.get('expiry_date')
-        cvv = request.POST.get('cvv')
-        amount = request.POST.get('amount')
-
-        if not all([card_number, card_name, expiry_date, cvv, amount]):
-            messages.error(request, 'Please fill all fields')
-            return redirect('wallet:diposit')
-
-        try:
-            payment = Payment(
+    form = DepositForm(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            Payment.objects.create(
                 user=request.user,
-                card_number=card_number,
-                card_name=card_name,
-                expiry_date=expiry_date,
-                cvv=cvv,
-                amount=amount,
-                is_successful=True
+                card_last4=form.cleaned_data["card_number"][-4:],
+                amount=form.cleaned_data["amount"],
+                is_successful=True,
             )
-            payment.save()
-            
-            messages.success(request, 'Payment processed successfully!')
-            return redirect('wallet:wallet_view')
-        except Exception as e:
-            messages.error(request, f'Payment failed: {str(e)}')
-            return redirect('wallet:diposit')
-    
-    return render(request, 'wallet/diposit.html')
-
+            messages.success(request, f"{form.cleaned_data['amount']} SAR was added to your wallet.")
+            return redirect("wallet:wallet_view")
+        messages.error(request, "Please fix the highlighted fields.")
+    return render(request, "wallet/diposit.html", {"form": form})

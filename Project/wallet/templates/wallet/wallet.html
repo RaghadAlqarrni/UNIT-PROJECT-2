@@ -1,87 +1,49 @@
-{% extends 'app_main/base.html' %}  
-{% block title %}Wallet{% endblock %}
-{% load static %}
+{% extends 'app_main/base.html' %}
+{% load humanize %}
+{% block title %}Wallet - Namaa{% endblock %}
 {% block content %}
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div>
+            <p class="text-soft mb-1">{{ wallet_owner }}'s wallet</p>
+            <h1 class="fw-bold mb-0">{{ wallet_balance|floatformat:2|intcomma }} SAR</h1>
+            <p class="text-soft mb-0">available to invest</p>
+        </div>
+        <a href="{% url 'wallet:diposit' %}" class="btn px-4 py-2 fw-bold"><i class="fas fa-plus me-1"></i> Add money</a>
+    </div>
 
-<section>
-    <div class="container p-4">
-        <div class="row">
-            <div class="col-md-8">
-                <div class="wd">
-                    <h1 class="p-4">Wallet Details</h1>
-                    <div class="wdd">
-                        <div class="wallet-info">
-                            <h3>Wallet Owner:</h3>
-                            <h4>{{ wallet_owner }}</h4>
-                        </div>
-                        <div class="wallet-info">
-                            <h3>Wallet Token:</h3>
-                            <h4>{{ wallet_token }}</h4>
-                        </div>
-                        <div class="wallet-info">
-                            <h3>Wallet Balance:</h3>
-                            <h4>{{ wallet_balance }}$</h4>
-                        </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="stat"><div class="label">Total added</div><div class="value">{{ total_deposits|floatformat:0|intcomma }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><div class="label">Total invested</div><div class="value">{{ total_invested|floatformat:0|intcomma }}</div></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="panel h-100">
+                <h5 class="mb-3">Top-ups</h5>
+                {% for p in payments %}
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Card &bull;&bull;&bull;&bull; {{ p.card_last4|default:"----" }}<br><small class="text-muted">{{ p.payment_date|date:"j M Y, H:i" }}</small></span>
+                        <strong class="text-success">+{{ p.amount|floatformat:2|intcomma }}</strong>
                     </div>
-                </div>
+                {% empty %}
+                    <p class="text-muted mb-0">No top-ups yet.</p>
+                {% endfor %}
             </div>
-            <div class="col-md-4">
-                <div class="wallet-image">
-                    <img src="{% static 'img/Creditcard.png' %}" alt="Mobile Payment" class="img-fluid">
-                    <div class="button">
-                        <a href="{% url 'wallet:diposit' %}" class="btn">Diposit</a>
-                        <a href="#signup" class="btn">withdraw</a>
-                    </div>                   
-                </div>                    
+        </div>
+        <div class="col-lg-6">
+            <div class="panel h-100">
+                <h5 class="mb-3">Investments</h5>
+                {% for inv in investments %}
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span><a href="{% url 'app_business:project_opp' inv.project.id %}" class="text-decoration-none text-dark fw-semibold">{{ inv.project.project_name }}</a><br><small class="text-muted">{{ inv.created_at|date:"j M Y" }}</small></span>
+                        <strong>-{{ inv.amount|floatformat:2|intcomma }}</strong>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0">No investments yet.</p>
+                {% endfor %}
             </div>
         </div>
     </div>
-</section>
-
-<style>
-.wd {
-    padding-left: 4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.wdd {
-    padding-left: 4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-}
-
-.button {
-    display: flex;
-    flex-direction: row;
-    gap: 1rem;  
-}
-
-.btn {
-    border-radius: 40px; 
-}
-
-.wallet-image img {
-    max-width: 100%;
-    height: auto; 
-}
-
-.wallet-image {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding-top: 6rem;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.wallet-info {
-    display: flex;
-    align-items: center;
-    gap: 2rem; 
-}
-</style>
-
+</div>
 {% endblock %}
