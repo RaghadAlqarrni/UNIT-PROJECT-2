@@ -47,6 +47,17 @@ Dark text on the green background was hard to read, the home page scrolled sidew
 
 The demo data includes a business plan that asks for 400,000 SAR while the project profile asks for 250,000 SAR, to check that the analyst notices the mismatch.
 
+## Security model
+
+A second pass treated the site as a live product and looked at it from an attacker's side.
+
+- **Documents are private.** Business plans, pitch decks and registration documents are stored outside the public media folder and streamed by a view that checks who is asking: the founder and staff see everything, investors see the plan and deck of approved projects, nobody else sees anything. The commercial registration is never shown to investors.
+- **Uploads are checked by content.** Only real PDFs and real JPG/PNG/WebP images are accepted, with size limits and random file names. Before this, an HTML file renamed to `.pdf` would have been served from the site's own domain (stored XSS).
+- **Sign-in is throttled.** Five failures lock a username for 15 minutes (twenty per IP address), with the same message whether the account exists or not. Password reset and the contact form are rate-limited too.
+- **Headers.** A Content-Security-Policy that allows no inline scripts, `frame-ancestors 'none'`, a Permissions-Policy, secure and HTTP-only cookies, HTTPS redirect and a configurable admin path in production.
+- **Dependencies.** `pip-audit` reports no known vulnerabilities in the pinned versions (183 advisories were fixed by the upgrade).
+- **Money records** (payments and investments) are read-only in the admin.
+
 ## Tests
 
 ```bash
@@ -54,7 +65,7 @@ cd Project
 python manage.py test
 ```
 
-23 tests cover the investment rules (double spending, over-funding, minimum amount, unapproved projects, email failure), card handling, signup validation, safe redirects, and the AI analyst (prompt contents, forced tool use, output validation, API failure, access rules, caching, daily limit). The tests use a fake Claude client, so they run without an API key.
+42 tests cover the investment rules (double spending, over-funding, minimum amount, unapproved projects, email failure), card handling, the document permission matrix, upload validation (fake PDFs and images), sign-in lockout, password reset, security headers, sign-up and project editing, and the AI analyst (prompt contents, forced tool use, output validation, API failure, access rules, caching, daily limit). The tests use a fake Claude client, so they run without an API key.
 
 ## Run it locally
 
@@ -69,7 +80,13 @@ python manage.py seed_demo        # demo users and projects; prints the password
 python manage.py runserver
 ```
 
-Sign in as `investor` to browse, invest and generate a brief, or as `admin` for the Django admin.
+Sign in as `investor` to browse, invest and generate a brief, as `qahwa_lab` to see the founder dashboard, or as `admin` for the Django admin (new projects are approved there).
+
+## Deploying
+
+Set these environment variables (see `Project/.env.example`): `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, the `PG*` database settings, `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` (password reset and contracts need email), `ANTHROPIC_API_KEY`, and `TRUSTED_PROXY_COUNT=1` when the app sits behind one reverse proxy. Keep `DJANGO_DEBUG` unset.
+
+Then run `migrate`, `createcachetable` (the login throttle uses it) and `collectstatic`, and start Gunicorn; `railway.json` does all four. `private_media/` and `media/` must be on persistent storage. Turn on `DJANGO_HSTS_SECONDS` once the domain is served only over HTTPS. `seed_demo` refuses to run with DEBUG off unless `--public-demo` is passed.
 
 ## Stack
 
