@@ -107,13 +107,15 @@ class SignupTests(TestCase):
         self.client.post(reverse("accounts:sign_up"), {
             "user_type": "business", "username": "biz", "email": "b@ex.com",
             "password1": "Strong-pass-2026", "password2": "Strong-pass-2026",
-            "project_name": "X", "description": "Y", "funding_required": "-10",
+            "project_name": "X", "description": "Y", "funding_required": "-10", "sector": "Tech",
         })
         self.assertFalse(User.objects.filter(username="biz").exists())
 
 
 class SignInRedirectTests(TestCase):
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
         User.objects.create_user("u", "u@ex.com", "pass-12345-ok")
 
     def test_next_is_followed_when_safe(self):

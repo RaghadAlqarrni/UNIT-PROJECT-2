@@ -9,7 +9,7 @@ from app_main.views import custom_404_view
 handler404 = custom_404_view
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path("", include("app_main.urls")),
     path("business/", include("app_business.urls")),
     path("accounts/", include("accounts.urls")),

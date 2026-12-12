@@ -3,6 +3,8 @@ from django.contrib.auth.models import User
 from django.templatetags.static import static
 from django.utils import timezone
 
+from app_main.security import RandomName, private_storage
+
 
 
 class InvestorProfile(models.Model):
@@ -72,10 +74,12 @@ class BusinessProfile(models.Model):
     sector = models.CharField(max_length=20, choices=SECTOR_CHOICES, default='Other')
     revenue_model = models.CharField(max_length=255, null=True, blank=True)
     projected_revenue = models.TextField(null=True, blank=True)
-    business_plan = models.FileField(upload_to='media/business_plans/', null=True, blank=True)
-    project_image = models.ImageField(upload_to='media/project_images/', default="default.jpg")
-    registration_document = models.FileField(upload_to='media/registration_documents/', null=True, blank=True)
-    pitch_deck = models.FileField(upload_to='media/pitch_decks/', null=True, blank=True)
+    # Documents are private: stored outside MEDIA_ROOT and streamed by a view
+    # that checks who is asking (see app_business.views.project_document).
+    business_plan = models.FileField(upload_to=RandomName('business_plans'), storage=private_storage, null=True, blank=True)
+    project_image = models.ImageField(upload_to=RandomName('project_images'), default="default.jpg")
+    registration_document = models.FileField(upload_to=RandomName('registration_documents'), storage=private_storage, null=True, blank=True)
+    pitch_deck = models.FileField(upload_to=RandomName('pitch_decks'), storage=private_storage, null=True, blank=True)
     funding_required = models.DecimalField(max_digits=15, decimal_places=2)
     amount_raised = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
     equity_offered = models.FloatField(default=0.0)

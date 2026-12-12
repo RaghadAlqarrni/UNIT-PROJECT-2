@@ -38,14 +38,14 @@
     <div class="row">
       <div class="col-md-6">
         {% if profile.business_plan %}
-          <a href="{{ profile.business_plan.url }}" target="_blank">Business Plan</a>
+          <a href="{% url 'app_business:project_document' profile.id 'business_plan' %}" target="_blank" rel="noopener" class="text-warning">Business Plan</a>
         {% else %}
           <span>No Business Plan Uploaded</span>
         {% endif %}
       </div>
       <div class="col-md-6">
         {% if profile.pitch_deck %}
-          <a href="{{ profile.pitch_deck.url }}" target="_blank">Pitch Deck</a>
+          <a href="{% url 'app_business:project_document' profile.id 'pitch_deck' %}" target="_blank" rel="noopener" class="text-warning">Pitch Deck</a>
         {% else %}
           <span>No Pitch Deck Uploaded</span>
         {% endif %}

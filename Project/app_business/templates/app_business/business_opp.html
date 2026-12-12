@@ -31,7 +31,7 @@
                         <h4 class="mt-2 mb-0">Due-diligence brief</h4>
                     </div>
                     {% if ai_enabled %}
-                    <form method="post" action="{% url 'ai_analyst:analyze' project.id %}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').innerText='Reading the documents...';">
+                    <form method="post" action="{% url 'ai_analyst:analyze' project.id %}" data-busy-text="Reading the documents...">
                         {% csrf_token %}
                         {% if not analysis %}
                             <button class="btn px-4">Generate brief</button>
@@ -108,10 +108,10 @@
                 </ul>
 
                 {% if project.business_plan %}
-                    <a href="{{ project.business_plan.url }}" class="d-block mb-2 text-success"><i class="fas fa-file-pdf me-1"></i> Business plan</a>
+                    <a href="{% url 'app_business:project_document' project.id 'business_plan' %}" target="_blank" rel="noopener" class="d-block mb-2 text-success"><i class="fas fa-file-pdf me-1"></i> Business plan</a>
                 {% endif %}
                 {% if project.pitch_deck %}
-                    <a href="{{ project.pitch_deck.url }}" class="d-block mb-3 text-success"><i class="fas fa-file-pdf me-1"></i> Pitch deck</a>
+                    <a href="{% url 'app_business:project_document' project.id 'pitch_deck' %}" target="_blank" rel="noopener" class="d-block mb-3 text-success"><i class="fas fa-file-pdf me-1"></i> Pitch deck</a>
                 {% endif %}
 
                 {% if project.status == 'open' and user.investorprofile %}

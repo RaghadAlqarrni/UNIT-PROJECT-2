@@ -3,33 +3,59 @@ from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.views import PasswordResetView
+from django.urls import reverse_lazy
 from django.contrib.auth import update_session_auth_hash
+from django.conf import settings
 from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
+from django.views.decorators.http import require_POST
+import logging
+
+from app_main.security import client_ip, hit, is_limited, reset
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
-from decimal import Decimal, InvalidOperation
+from django.db import transaction
+from django.utils import timezone
 
 from .models import BusinessProfile, Investment, InvestorProfile, Notification
-from .forms import InvestmentForm
+from .forms import InvestmentForm, SignUpForm
 from .services import InvestmentError, make_investment, remaining_funding
 from wallet.services import available_balance
+
+logger = logging.getLogger('namaa.auth')
 
 
 
 def sign_in(request):
+    """Sign in with a lockout after repeated failures.
+
+    Failures are counted per username and per IP address, so an attacker can
+    neither guess one account's password nor spray many accounts from one IP.
+    The error message is the same whether the username exists or not.
+    """
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        user = authenticate(username=username, password=password)
+        username = (request.POST.get('username') or '').strip()
+        password = request.POST.get('password') or ''
+        ip = client_ip(request)
+        limit, window = settings.LOGIN_FAILURE_LIMIT, settings.LOGIN_LOCKOUT_SECONDS
+        if is_limited('login-user', username.lower(), limit=limit) or is_limited('login-ip', ip, limit=limit * 4):
+            messages.error(request, 'Too many failed attempts. Please wait 15 minutes and try again.')
+            return render(request, 'accounts/signin.html', {'username': username}, status=429)
+
+        user = authenticate(request, username=username, password=password) if username and password else None
         if user:
+            reset('login-user', username.lower())
             login(request, user)
             next_url = request.POST.get('next') or request.GET.get('next')
-            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(next_url)
             return redirect('app_main:main_view')
-        else:
-            messages.error(request, 'Invalid username or password')
+
+        hit('login-user', username.lower(), window=window)
+        hit('login-ip', ip, window=window)
+        logger.warning('failed sign-in for username=%r from ip=%s', username[:150], ip)
+        messages.error(request, 'Invalid username or password.')
+        return render(request, 'accounts/signin.html', {'username': username})
     return render(request, 'accounts/signin.html')
 
 
@@ -50,92 +76,63 @@ def change_password(request):
     return render(request, 'accounts/change_password.html', {'form': form})
 
 
+@require_POST
 def sign_out(request):
     logout(request)
+    messages.success(request, 'You have signed out.')
     return redirect('app_main:main_view')
 
 
 def signup_view(request):
-    if request.method == 'POST':
-        user_type = request.POST.get('user_type')
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password1 = request.POST.get('password1')
-        password2 = request.POST.get('password2')
-
-        if password1 != password2:
-            messages.error(request, "Passwords do not match.")
-            return redirect('accounts:sign_up')
-
-        if user_type not in ('investor', 'business'):
-            messages.error(request, "Please choose whether you are an investor or a business owner.")
-            return redirect('accounts:sign_up')
-
-        if not username or User.objects.filter(username=username).exists():
-            messages.error(request, "Username already taken.")
-            return redirect('accounts:sign_up')
-
-        try:
-            validate_password(password1)
-        except ValidationError as error:
-            for problem in error.messages:
-                messages.error(request, problem)
-            return redirect('accounts:sign_up')
-
-        if user_type == 'business':
-            try:
-                funding_required = Decimal(request.POST.get('funding_required') or '0')
-                equity_offered = float(request.POST.get('equity_offered') or 0)
-                expected_roi = float(request.POST.get('expected_roi') or 0)
-            except (InvalidOperation, ValueError):
-                messages.error(request, "Funding, equity and ROI must be numbers.")
-                return redirect('accounts:sign_up')
-            if funding_required <= 0 or not (0 <= equity_offered <= 100) or expected_roi < 0:
-                messages.error(request, "Funding must be above zero and equity between 0 and 100%.")
-                return redirect('accounts:sign_up')
-
-        user = User.objects.create_user(username=username, email=email, password=password1)
-        user.save()
-
-        if user_type == 'investor':
-            profile = InvestorProfile.objects.create(
-                user=user,
-                roi=0.0,
-                level='Newbie',
-                employment_status=request.POST.get('employment_status'),
-                preferred_investment_type=request.POST.get('preferred_investment_type'),
-                investment_duration=request.POST.get('investment_duration'),
-                industries_of_interest=request.POST.get('industries_of_interest'),
-                investment_size=request.POST.get('investment_size'),
+    if request.user.is_authenticated:
+        return redirect('accounts:profile')
+    form = SignUpForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        data = form.cleaned_data
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data['username'], email=data['email'], password=data['password1'],
+                first_name=data['first_name'], last_name=data['last_name'],
             )
-            profile.save()
-        elif user_type == 'business':
-            profile = BusinessProfile.objects.create(
-                user=user,
-                project_name=request.POST.get('project_name'),
-                company_name=request.POST.get('company_name'),
-                founder_name=request.POST.get('founder_name'),
-                registration_number=request.POST.get('registration_number'),
-                business_location=request.POST.get('business_location'),
-                start_date=request.POST.get('start_date') or None,
-                description=request.POST.get('description'),
-                sector=request.POST.get('sector_business'),
-                funding_required=funding_required,
-                equity_offered=equity_offered,
-                expected_roi=expected_roi,
-                revenue_model=request.POST.get('revenue_model'),
-                projected_revenue=request.POST.get('projected_revenue'),
-                business_plan=request.FILES.get('business_plan'),
-                project_image=request.FILES.get('project_image') or 'default.jpg',
-                registration_document=request.FILES.get('registration_document'),
-                pitch_deck=request.FILES.get('pitch_deck'),
-            )
-            profile.save()
-
+            if data['user_type'] == 'investor':
+                InvestorProfile.objects.create(
+                    user=user,
+                    employment_status=data['employment_status'] or 'unemployed',
+                    preferred_investment_type=data['preferred_investment_type'] or 'equity',
+                    investment_duration=data['investment_duration'] or 'mid',
+                    industries_of_interest=data['industries_of_interest'],
+                    investment_size=data['investment_size'],
+                )
+            else:
+                BusinessProfile.objects.create(
+                    user=user,
+                    project_name=data['project_name'],
+                    company_name=data['company_name'],
+                    founder_name=data['founder_name'] or user.get_full_name(),
+                    registration_number=data['registration_number'],
+                    business_location=data['business_location'],
+                    start_date=data['start_date'] or timezone.localdate(),
+                    description=data['description'],
+                    sector=data['sector'] or 'Other',
+                    funding_required=data['funding_required'],
+                    equity_offered=data['equity_offered'] or 0,
+                    expected_roi=data['expected_roi'] or 0,
+                    revenue_model=data['revenue_model'],
+                    projected_revenue=data['projected_revenue'],
+                    business_plan=data['business_plan'],
+                    pitch_deck=data['pitch_deck'],
+                    registration_document=data['registration_document'],
+                    project_image=data['project_image'] or 'default.jpg',
+                )
         login(request, user)
-        return redirect('app_main:main_view')
-
-    return render(request, 'accounts/signup.html')
+        if data['user_type'] == 'business':
+            messages.success(request, "Welcome to Namaa. Your project was sent to our team for review; it will be listed once approved.")
+            return redirect('accounts:business_dashboard')
+        messages.success(request, "Welcome to Namaa. Add money to your wallet to start investing.")
+        return redirect('app_business:business_detail_view')
+    if request.method == 'POST':
+        messages.error(request, "Please fix the highlighted fields.")
+    return render(request, 'accounts/signup.html', {'form': form})
 
 
 @login_required
@@ -209,3 +206,21 @@ def profile(request):
     else:
         messages.warning(request, "No profile associated with this user.")
         return redirect('accounts:sign_up')
+
+class ThrottledPasswordResetView(PasswordResetView):
+    """Django's password reset, limited to 5 requests per IP per hour so it
+    cannot be used to flood someone's inbox. The page never reveals whether
+    the email belongs to an account."""
+
+    template_name = 'accounts/password_reset_form.html'
+    email_template_name = 'accounts/password_reset_email.txt'
+    subject_template_name = 'accounts/password_reset_subject.txt'
+    success_url = reverse_lazy('accounts:password_reset_done')
+
+    def post(self, request, *args, **kwargs):
+        ip = client_ip(request)
+        if is_limited('password-reset', ip, limit=5):
+            messages.error(request, 'Too many reset requests. Please try again later.')
+            return redirect('accounts:password_reset')
+        hit('password-reset', ip, window=3600)
+        return super().post(request, *args, **kwargs)

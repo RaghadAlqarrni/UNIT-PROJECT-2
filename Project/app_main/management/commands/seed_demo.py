@@ -2,17 +2,23 @@
 
     python manage.py seed_demo
 
-Every demo account uses the password printed at the end. The projects are
+Every demo account uses the password printed at the end (set DEMO_PASSWORD to
+choose it; otherwise a random one is generated). On a server with DEBUG off the
+command refuses to run unless --public-demo is passed, and it never creates an
+admin account there. The projects are
 fictional. One business plan deliberately disagrees with its project profile
 so the AI analyst has something real to catch.
 """
 
+import os
+import secrets
 from decimal import Decimal
 from io import BytesIO
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
@@ -21,7 +27,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from accounts.models import BusinessProfile, Investment, InvestorProfile
 from wallet.models import Payment
 
-PASSWORD = "NamaaDemo2026!"
 
 PROJECTS = [
     {
@@ -91,7 +96,14 @@ PROJECTS = [
 class Command(BaseCommand):
     help = "Create demo users, projects, documents and wallet activity."
 
-    def handle(self, *args, **options):
+    def add_arguments(self, parser):
+        parser.add_argument("--public-demo", action="store_true",
+                            help="Allow running with DEBUG off, for a public demo site.")
+
+    def handle(self, *args, public_demo=False, **options):
+        if not settings.DEBUG and not public_demo:
+            raise CommandError("DEBUG is off. Pass --public-demo if this really is a demo site.")
+        self.password = os.environ.get("DEMO_PASSWORD") or secrets.token_urlsafe(9)
         for data in PROJECTS:
             self._project(data)
 
@@ -105,17 +117,18 @@ class Command(BaseCommand):
             project = BusinessProfile.objects.get(project_name="Qahwa Lab")
             Investment.objects.create(investor=investor, project=project, amount=Decimal("5000"))
 
-        if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "admin@namaa.local", PASSWORD)
-
-        self.stdout.write(self.style.SUCCESS(f"Demo data ready. Users: investor, admin, qahwa_lab, green_roots, darsak. Password: {PASSWORD}"))
+        users = "investor, qahwa_lab, green_roots, darsak"
+        if settings.DEBUG and not User.objects.filter(username="admin").exists():
+            User.objects.create_superuser("admin", "admin@namaa.local", self.password)
+            users += ", admin"
+        self.stdout.write(self.style.SUCCESS(f"Demo data ready. Users: {users}. Password for new users: {self.password}"))
 
     def _user(self, username, full_name, email):
         user, created = User.objects.get_or_create(username=username, defaults={"email": email})
         if created:
             first, _, last = full_name.partition(" ")
             user.first_name, user.last_name = first, last
-            user.set_password(PASSWORD)
+            user.set_password(self.password)
             user.save()
         return user
 

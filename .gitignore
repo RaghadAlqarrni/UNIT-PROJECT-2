@@ -178,3 +178,4 @@ db.sqlite3
 .env
 Project/media/
 Project/staticfiles/
+Project/private_media/

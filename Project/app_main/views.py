@@ -11,6 +11,7 @@ from django.template.loader import render_to_string
 
 from accounts.models import BusinessProfile
 from .models import Contact
+from .security import client_ip, hit, is_limited
 
 logger = logging.getLogger("namaa.contact")
 
@@ -25,6 +26,14 @@ def main_view(request):
 def contact(request: HttpRequest):
     if request.method == "POST":
         data = {key: request.POST.get(key, "").strip() for key in ("full_name", "email", "subject", "message")}
+        ip = client_ip(request)
+        if is_limited("contact", ip, limit=5):
+            messages.error(request, "You have sent several messages already. Please try again in an hour.")
+            return render(request, "app_main/contact.html", {"data": data}, status=429)
+        limits = {"full_name": 200, "email": 254, "subject": 200, "message": 5000}
+        if any(len(data[key]) > size for key, size in limits.items()):
+            messages.error(request, "One of the fields is too long.")
+            return render(request, "app_main/contact.html", {"data": data})
         try:
             validate_email(data["email"])
         except ValidationError:
@@ -34,6 +43,7 @@ def contact(request: HttpRequest):
             messages.error(request, "Please fill in every field.")
             return render(request, "app_main/contact.html", {"data": data})
 
+        hit("contact", ip, window=3600)
         contact_message = Contact.objects.create(**data)
         try:
             email_message = EmailMessage(
