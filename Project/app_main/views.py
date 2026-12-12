@@ -1,94 +1,62 @@
-import random
-from django.core.cache import cache
+import logging
+
 from django.conf import settings
-from twilio.rest import Client
-from django.shortcuts import render, redirect
-from django.http import HttpRequest, HttpResponse
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import *
 from django.core.mail import EmailMessage
-from django.template.loader import render_to_string
+from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-from django.shortcuts import render
+from django.http import HttpRequest
+from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
+
 from accounts.models import BusinessProfile
-from xhtml2pdf import pisa
-from io import BytesIO
+from .models import Contact
 
-
+logger = logging.getLogger("namaa.contact")
 
 
 def main_view(request):
     latest_projects = None
-
-   
     if request.user.is_authenticated:
-        latest_projects = BusinessProfile.objects.order_by('-id')[:2]
-        print(f"Logged in user: {request.user.email}")
-    else:
-        print("User is not logged in")
+        latest_projects = BusinessProfile.objects.filter(is_approved=True, status="open").order_by("-id")[:3]
+    return render(request, "app_main/index.html", {"projects": latest_projects})
 
-    return render(request, 'app_main/index.html', {
-        'projects': latest_projects,
-    })
 
-def contact(request:HttpRequest):
-    
+def contact(request: HttpRequest):
     if request.method == "POST":
-        contact = Contact(full_name=request.POST["full_name"], email=request.POST["email"], message=request.POST["message"], subject=request.POST["subject"])
-        contact.save()
+        data = {key: request.POST.get(key, "").strip() for key in ("full_name", "email", "subject", "message")}
+        try:
+            validate_email(data["email"])
+        except ValidationError:
+            messages.error(request, "Please enter a valid email address.")
+            return render(request, "app_main/contact.html", {"data": data})
+        if not all(data.values()):
+            messages.error(request, "Please fill in every field.")
+            return render(request, "app_main/contact.html", {"data": data})
 
-        
-        content_html = render_to_string("app_main/mail/confirmation.html")
-        send_to = contact.email
-        email_message = EmailMessage("confiramation", content_html, settings.EMAIL_HOST_USER, [send_to])
-        email_message.content_subtype = "html"
-        
-        email_message.send()
+        contact_message = Contact.objects.create(**data)
+        try:
+            email_message = EmailMessage(
+                "We received your message - Namaa",
+                render_to_string("app_main/mail/confirmation.html"),
+                settings.DEFAULT_FROM_EMAIL,
+                [contact_message.email],
+            )
+            email_message.content_subtype = "html"
+            email_message.send()
+        except Exception:
+            # The message is already saved; a mail outage should not lose it or crash the page.
+            logger.exception("could not send contact confirmation id=%s", contact_message.id)
 
-        messages.success(request, "Thank You for checking my website.", "alert-success")
-        return redirect('app_main:main_view')
+        messages.success(request, "Thank you, we received your message.")
+        return redirect("app_main:main_view")
 
-    return render(request, 'app_main/contact.html' )
-
+    return render(request, "app_main/contact.html")
 
 
 def about_view(request):
-    return render(request, 'app_main/about.html')
+    return render(request, "app_main/about.html")
 
 
-
-
-def send_investment_contract(user, project, amount):
-    html = render_to_string("pdf_templates/investment_contract.html", {
-        'user_name': user.get_full_name(),
-        'project_name': project.project_name,
-        'investment_amount': amount,
-        'date': timezone.now().date()
-    })
-
-    result = BytesIO()
-    pisa.CreatePDF(html, dest=result)
-
-    email = EmailMessage(
-        subject="Investment Confirmation - Namaa",
-        body="Thank you for your investment. Please find the attached confirmation document.",
-        to=[user.email]
-    )
-    email.attach('investment_contract.pdf', result.getvalue(), 'application/pdf')
-    email.send()
-
-
-
-    
 def custom_404_view(request, exception):
-    return render(request, 'app_main/404.html', status=404)
-
-
-
-
-
-
-
-
-
+    return render(request, "app_main/404.html", status=404)

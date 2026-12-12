@@ -5,11 +5,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.models import User
-from .models import *
-from .forms import *
-from wallet.models import Payment
-from django.db.models import Sum
-from django.template.loader import render_to_string
+from django.contrib.auth.password_validation import validate_password
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.core.exceptions import ValidationError
+from decimal import Decimal, InvalidOperation
+
+from .models import BusinessProfile, Investment, InvestorProfile, Notification
+from .forms import InvestmentForm
+from .services import InvestmentError, make_investment, remaining_funding
+from wallet.services import available_balance
 
 
 
@@ -20,6 +24,9 @@ def sign_in(request):
         user = authenticate(username=username, password=password)
         if user:
             login(request, user)
+            next_url = request.POST.get('next') or request.GET.get('next')
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return redirect(next_url)
             return redirect('app_main:main_view')
         else:
             messages.error(request, 'Invalid username or password')
@@ -60,9 +67,32 @@ def signup_view(request):
             messages.error(request, "Passwords do not match.")
             return redirect('accounts:sign_up')
 
-        if User.objects.filter(username=username).exists():
+        if user_type not in ('investor', 'business'):
+            messages.error(request, "Please choose whether you are an investor or a business owner.")
+            return redirect('accounts:sign_up')
+
+        if not username or User.objects.filter(username=username).exists():
             messages.error(request, "Username already taken.")
             return redirect('accounts:sign_up')
+
+        try:
+            validate_password(password1)
+        except ValidationError as error:
+            for problem in error.messages:
+                messages.error(request, problem)
+            return redirect('accounts:sign_up')
+
+        if user_type == 'business':
+            try:
+                funding_required = Decimal(request.POST.get('funding_required') or '0')
+                equity_offered = float(request.POST.get('equity_offered') or 0)
+                expected_roi = float(request.POST.get('expected_roi') or 0)
+            except (InvalidOperation, ValueError):
+                messages.error(request, "Funding, equity and ROI must be numbers.")
+                return redirect('accounts:sign_up')
+            if funding_required <= 0 or not (0 <= equity_offered <= 100) or expected_roi < 0:
+                messages.error(request, "Funding must be above zero and equity between 0 and 100%.")
+                return redirect('accounts:sign_up')
 
         user = User.objects.create_user(username=username, email=email, password=password1)
         user.save()
@@ -90,13 +120,13 @@ def signup_view(request):
                 start_date=request.POST.get('start_date') or None,
                 description=request.POST.get('description'),
                 sector=request.POST.get('sector_business'),
-                funding_required=request.POST.get('funding_required') or 0.0,
-                equity_offered=request.POST.get('equity_offered') or 0.0,
-                expected_roi=request.POST.get('expected_roi') or 0.0,
+                funding_required=funding_required,
+                equity_offered=equity_offered,
+                expected_roi=expected_roi,
                 revenue_model=request.POST.get('revenue_model'),
                 projected_revenue=request.POST.get('projected_revenue'),
                 business_plan=request.FILES.get('business_plan'),
-                project_image=request.FILES.get('project_image'),
+                project_image=request.FILES.get('project_image') or 'default.jpg',
                 registration_document=request.FILES.get('registration_document'),
                 pitch_deck=request.FILES.get('pitch_deck'),
             )
@@ -119,13 +149,11 @@ def investor_dashboard(request):
     investments = Investment.objects.filter(investor=investor).select_related('project')
     notifications = Notification.objects.filter(user=request.user).order_by('-timestamp')[:5]
 
-    for inv in investments:
-        inv.project.funding_percentage = (inv.project.amount_raised / inv.project.funding_required) * 100
-
     return render(request, 'accounts/Investor_dashboard.html', {
         'investor': investor,
         'investments': investments,
         'notifications': notifications,
+        'wallet_balance': available_balance(request.user),
     })
 
 
@@ -148,47 +176,31 @@ def business_profile_view(request):
 
 @login_required
 def invest_in_project(request, project_id):
-    
-    project = get_object_or_404(BusinessProfile, id=project_id)
+    project = get_object_or_404(BusinessProfile, id=project_id, is_approved=True)
 
-    
-    try:
-        investor = InvestorProfile.objects.get(user=request.user)
-    except InvestorProfile.DoesNotExist:
+    if not InvestorProfile.objects.filter(user=request.user).exists():
         messages.error(request, "This action is only available for investors.")
         return redirect('accounts:profile')
 
-    if request.method == 'POST':
-        form = InvestmentForm(request.POST)
-        if form.is_valid():
-            investment = form.save(commit=False)
-            investment.investor = investor
-            investment.project = project
-
-            
-            total_balance = Payment.objects.filter(user=request.user, is_successful=True).aggregate(Sum('amount'))['amount__sum'] or 0
-
-            if investment.amount > total_balance:
-                messages.error(request, "You don't have enough balance in your wallet.")
-                return redirect('wallet:wallet_view')
-
-            investment.save()
-            project.amount_raised += investment.amount
-            project.save()
-
-            Notification.objects.create(
-                user=request.user,
-                message=f"Your investment of {investment.amount} has been added to {project.project_name}."
-            )
-            send_investment_contract(request.user, project, investment.amount)
-
-            messages.success(request, "Investment completed successfully.")
+    form = InvestmentForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            make_investment(request.user, project.id, form.cleaned_data['amount'])
+        except InvestmentError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, "Investment completed successfully. A confirmation was sent to your email.")
             return redirect('accounts:investor_dashboard')
-    else:
-        form = InvestmentForm()
 
-    return render(request, 'accounts/invest.html', {'form': form, 'project': project})
+    return render(request, 'accounts/invest.html', {
+        'form': form,
+        'project': project,
+        'remaining': remaining_funding(project),
+        'wallet_balance': available_balance(request.user),
+    })
 
+
+@login_required
 def profile(request):
     if hasattr(request.user, 'businessprofile'):
         return redirect('accounts:business_dashboard')

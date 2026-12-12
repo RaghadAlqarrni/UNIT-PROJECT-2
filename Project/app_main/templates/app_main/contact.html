@@ -8,28 +8,28 @@
         <div class="col-md-8">
             <div class="card shadow p-4">
                 <h2 class="text-center ttext-primary">Contact Us</h2>
-                <p class="text-center text-muted">Have questions? Reach me out!</p>
+                <p class="text-center text-muted">Have questions? Reach out to us.</p>
 
                 <form method="POST" action="" enctype="application/x-www-form-urlencoded">
                     {% csrf_token %}
                     <div class="mb-3">
                         <label for="full_name" class="form-label fw-bold">Full Name</label>
-                        <input type="text" name="full_name" id="full_name" class="form-control" required>
+                        <input type="text" name="full_name" id="full_name" class="form-control" value="{{ data.full_name }}" required>
                     </div>
 
                     <div class="mb-3">
                         <label for="email" class="form-label fw-bold">Email</label>
-                        <input type="email" name="email" id="email" class="form-control" required>
+                        <input type="email" name="email" id="email" class="form-control" value="{{ data.email }}" required>
                     </div>
 
                     <div class="mb-3">
                         <label for="subject" class="form-label fw-bold">Subject</label>
-                        <input type="text" name="subject" id="subject" class="form-control" required>
+                        <input type="text" name="subject" id="subject" class="form-control" value="{{ data.subject }}" required>
                     </div>
 
                     <div class="mb-3">
                         <label for="message" class="form-label fw-bold">Message</label>
-                        <textarea name="message" id="message" class="form-control" rows="4" required></textarea>
+                        <textarea name="message" id="message" class="form-control" rows="4" required>{{ data.message }}</textarea>
                     </div>
 
                     <div class="d-grid">
@@ -38,7 +38,7 @@
                 </form>
 
                 <div class="text-center mt-4">
-                    <p class="text-muted">Or reach me via:</p>
+                    <p class="text-muted">Or reach us via:</p>
                     <p><i class="bi bi-envelope"></i> raghad.alarni601@gmail.com</p>
                     <p><i class="bi bi-telephone"></i> +966 53 294 0995</p>
                 </div>

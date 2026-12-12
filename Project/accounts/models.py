@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.templatetags.static import static
 from django.utils import timezone
 
 
@@ -86,6 +87,15 @@ class BusinessProfile(models.Model):
 
     def funding_percentage(self):
         return round((self.amount_raised / self.funding_required) * 100, 2) if self.funding_required else 0
+
+    def funding_bar_width(self):
+        return min(self.funding_percentage(), 100)
+
+    def image_url(self):
+        image = self.project_image
+        if image and image.name != "default.jpg" and image.storage.exists(image.name):
+            return image.url
+        return static("img/saudi-bg.webp")
 
     def __str__(self):
         return self.project_name
