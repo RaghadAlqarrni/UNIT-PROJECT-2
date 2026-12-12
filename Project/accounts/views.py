@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import BusinessProfile, Investment, InvestorProfile, Notification
-from .forms import InvestmentForm, SignUpForm
+from .forms import InvestmentForm, ProjectEditForm, SignUpForm
 from .services import InvestmentError, make_investment, remaining_funding
 from wallet.services import available_balance
 
@@ -86,7 +86,8 @@ def sign_out(request):
 def signup_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:profile')
-    form = SignUpForm(request.POST or None, request.FILES or None)
+    initial = {'user_type': request.GET.get('type')} if request.GET.get('type') in ('investor', 'business') else None
+    form = SignUpForm(request.POST or None, request.FILES or None, initial=initial)
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
         with transaction.atomic():
@@ -159,17 +160,34 @@ def send_notification(user, message):
 
 @login_required
 def business_profile_view(request):
-   
-    profile = get_object_or_404(BusinessProfile, user=request.user)
-
-    
-    funding_percentage = profile.funding_percentage()
-
-    
+    profile = BusinessProfile.objects.filter(user=request.user).first()
+    if profile is None:
+        messages.error(request, "This page is for business accounts.")
+        return redirect('app_main:main_view')
+    investments = Investment.objects.filter(project=profile).order_by('-created_at')
     return render(request, 'accounts/business_owner_profile.html', {
         'profile': profile,
-        'funding_percentage': funding_percentage,
+        'investments': investments[:20],
+        'investor_count': investments.values('investor').distinct().count(),
+        'notifications': Notification.objects.filter(user=request.user).order_by('-timestamp')[:5],
     })
+
+
+@login_required
+def edit_project_view(request):
+    profile = BusinessProfile.objects.filter(user=request.user).first()
+    if profile is None:
+        messages.error(request, "This page is for business accounts.")
+        return redirect('app_main:main_view')
+    form = ProjectEditForm(request.POST or None, request.FILES or None, instance=profile)
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your project was updated.")
+            return redirect('accounts:business_dashboard')
+        messages.error(request, "Please fix the highlighted fields.")
+    return render(request, 'accounts/edit_project.html', {'form': form, 'profile': profile})
+
 
 @login_required
 def invest_in_project(request, project_id):
@@ -194,6 +212,7 @@ def invest_in_project(request, project_id):
         'project': project,
         'remaining': remaining_funding(project),
         'wallet_balance': available_balance(request.user),
+        'max_amount': max(min(remaining_funding(project), available_balance(request.user)), 0),
     })
 
 

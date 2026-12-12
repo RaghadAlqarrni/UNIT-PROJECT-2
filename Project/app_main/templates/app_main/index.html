@@ -10,7 +10,8 @@
         <div class="text">
             <h2>Invest smartly and discover <br> new opportunities to grow your wealth.</h2>
             <p class="text-soft">Namaa connects Saudi founders with investors. Browse vetted projects, read an AI due-diligence brief,<br> and invest from your wallet in a few clicks.</p>
-            <a href="{% url 'accounts:sign_up' %}" class="btn">Sign Up as Investor</a>
+            <a href="{% url 'accounts:sign_up' %}?type=investor" class="btn px-3">Sign up as investor</a>
+            <a href="{% url 'accounts:sign_up' %}?type=business" class="btn btn-outline-light-pill ms-2 px-3">Raise funding</a>
         </div>
     </div>
 

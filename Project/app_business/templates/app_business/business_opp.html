@@ -5,15 +5,16 @@
 
 {% if user.is_authenticated and user.investorprofile or user.is_staff %}
 <div class="container my-4">
+    <a href="{% url 'app_business:business_detail_view' %}" class="text-soft small text-decoration-none"><i class="fas fa-arrow-left me-1"></i> All opportunities</a>
+    <h2 class="fw-bold mt-2 mb-1">{{ project.project_name }}</h2>
+    <p class="text-soft mb-3">
+        {{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}
+    </p>
     <div class="row g-4">
 
-        <div class="col-lg-8">
+        <div class="col-lg-8 order-2 order-lg-1">
             <img src="{{ project.image_url }}" class="project-hero-img mb-4" alt="{{ project.project_name }}">
 
-            <h2 class="fw-bold mb-1">{{ project.project_name }}</h2>
-            <p class="text-soft mb-4">
-                {{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}
-            </p>
 
             <h5 class="section-title">About the project</h5>
             <p class="text-soft">{{ project.description }}</p>
@@ -91,7 +92,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4">
+        <div class="col-lg-4 order-1 order-lg-2">
             <div class="panel">
                 <div class="d-flex justify-content-between mb-1">
                     <strong>{{ project.amount_raised|floatformat:0|intcomma }} SAR</strong>

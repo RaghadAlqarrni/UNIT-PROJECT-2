@@ -300,3 +300,6 @@ html, body { overflow-x: clip; }
     .img-div, .imgg-div { display: none; }
     .panel { padding: 1.25rem; }
 }
+@media (max-width: 768px) {
+    body { background-size: 70vw auto; }
+}

@@ -27,6 +27,7 @@ urlpatterns = [
  
     path('investor/dashboard/', views.investor_dashboard, name='investor_dashboard'),
     path('business/dashboard/', views.business_profile_view, name='business_dashboard'),
+    path('business/project/edit/', views.edit_project_view, name='edit_project'),
 
   
     path('invest/<int:project_id>/', views.invest_in_project, name='invest_in_project'),

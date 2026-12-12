@@ -112,3 +112,63 @@ class SignUpForm(forms.Form):
         for name in ("business_plan", "pitch_deck", "registration_document"):
             self.fields[name].widget.attrs["accept"] = "application/pdf,.pdf"
         self.fields["project_image"].widget.attrs["accept"] = "image/jpeg,image/png,image/webp"
+
+
+LOCKED_AFTER_APPROVAL = ("funding_required", "equity_offered", "expected_roi")
+
+
+class ProjectEditForm(forms.ModelForm):
+    """Lets a founder update their project. The financial terms are locked once
+    the project is approved, so investors are never surprised by changed terms."""
+
+    business_plan = forms.FileField(required=False, validators=[validate_pdf], help_text="PDF, up to 10 MB. Leave empty to keep the current file.")
+    pitch_deck = forms.FileField(required=False, validators=[validate_pdf], help_text="PDF, up to 10 MB. Leave empty to keep the current file.")
+    registration_document = forms.FileField(required=False, validators=[validate_pdf], help_text="PDF, up to 10 MB. Visible only to you and the Namaa team.")
+    project_image = forms.FileField(required=False, validators=[validate_image], help_text="JPG, PNG or WebP, up to 5 MB.")
+    funding_required = forms.DecimalField(label="Funding required (SAR)", max_digits=15, decimal_places=2,
+                                          min_value=Decimal("1000"), max_value=Decimal("100000000"))
+    equity_offered = forms.FloatField(label="Equity offered (%)", min_value=0, max_value=100)
+    expected_roi = forms.FloatField(label="Expected return (%)", min_value=0, max_value=1000)
+
+    class Meta:
+        model = BusinessProfile
+        fields = ["project_name", "company_name", "sector", "business_location", "description", "revenue_model",
+                  "projected_revenue", "start_date", "funding_required", "equity_offered", "expected_roi"]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+            "projected_revenue": forms.Textarea(attrs={"rows": 2}),
+            "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("description",):
+            self.fields[name].max_length = 3000
+        if self.instance.is_approved:
+            for name in LOCKED_AFTER_APPROVAL:
+                self.fields[name].disabled = True
+                self.fields[name].help_text = "Locked after approval. Contact the Namaa team to change it."
+        for name, field in self.fields.items():
+            css = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+            if self.is_bound and name in self.errors:
+                css += " is-invalid"
+            field.widget.attrs.setdefault("class", css)
+        for name in ("business_plan", "pitch_deck", "registration_document"):
+            self.fields[name].widget.attrs["accept"] = "application/pdf,.pdf"
+        self.fields["project_image"].widget.attrs["accept"] = "image/jpeg,image/png,image/webp"
+
+    def clean_description(self):
+        value = self.cleaned_data["description"]
+        if len(value) > 3000:
+            raise forms.ValidationError("Keep the description under 3,000 characters.")
+        return value
+
+    def save(self, commit=True):
+        project = super().save(commit=False)
+        for name in ("business_plan", "pitch_deck", "registration_document", "project_image"):
+            upload = self.cleaned_data.get(name)
+            if upload:
+                setattr(project, name, upload)
+        if commit:
+            project.save()
+        return project

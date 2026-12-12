@@ -9,8 +9,8 @@ from wallet.models import Payment
 from .models import BusinessProfile, Investment, InvestorProfile, Notification
 
 
-def make_project(owner_name="founder", **overrides):
-    owner = User.objects.create_user(owner_name, f"{owner_name}@ex.com", "pass-12345-ok")
+def make_project(owner_name="founder", user=None, **overrides):
+    owner = user or User.objects.create_user(owner_name, f"{owner_name}@ex.com", "pass-12345-ok")
     data = dict(
         user=owner,
         project_name="Test Project",
@@ -125,3 +125,36 @@ class SignInRedirectTests(TestCase):
     def test_external_next_is_ignored(self):
         response = self.client.post(reverse("accounts:sign_in") + "?next=https://evil.example/", {"username": "u", "password": "pass-12345-ok"})
         self.assertRedirects(response, reverse("app_main:main_view"), fetch_redirect_response=False)
+
+
+class EditProjectTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("own", "own@ex.com", "pass-12345-ok")
+        self.project = make_project("founderx", user=self.owner)
+        self.client.login(username="own", password="pass-12345-ok")
+
+    def post(self, **changes):
+        data = {"project_name": "Renamed", "company_name": "", "sector": "Tech", "business_location": "Jeddah",
+                "description": "New text", "revenue_model": "", "projected_revenue": "", "start_date": "2026-01-01",
+                "funding_required": "99999999", "equity_offered": "50", "expected_roi": "300"}
+        data.update(changes)
+        return self.client.post(reverse("accounts:edit_project"), data)
+
+    def test_financial_terms_are_locked_after_approval(self):
+        self.post()
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.project_name, "Renamed")
+        self.assertEqual(self.project.funding_required, Decimal("10000"))
+
+    def test_pending_project_can_change_terms(self):
+        self.project.is_approved = False
+        self.project.save()
+        self.post(funding_required="20000")
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.funding_required, Decimal("20000"))
+
+    def test_investors_have_no_edit_page(self):
+        investor = User.objects.create_user("i2", "i2@ex.com", "pass-12345-ok")
+        InvestorProfile.objects.create(user=investor)
+        self.client.login(username="i2", password="pass-12345-ok")
+        self.assertEqual(self.client.get(reverse("accounts:edit_project")).status_code, 302)
