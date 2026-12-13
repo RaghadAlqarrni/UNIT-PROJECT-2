@@ -74,7 +74,7 @@ small, .small { font-size: 0.875rem; }
 .site-header .navbar { padding: 12px 0; }
 .wordmark { font-weight: 800; font-size: 1.35rem; color: var(--palm); text-decoration: none; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: 8px; }
 .wordmark:hover { color: var(--palm-strong); }
-.wordmark-mark { width: 26px; height: 26px; }
+.wordmark img { height: 34px; width: auto; display: block; }
 .site-header .nav-link { color: var(--ink); font-weight: 500; padding: 8px 12px !important; border-radius: var(--r-sm); }
 .site-header .nav-link:hover, .site-header .nav-link.active { color: var(--palm); background: var(--mist); }
 .site-header .dropdown-menu { border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(23, 36, 31, 0.08); padding: 6px; min-width: 210px; }

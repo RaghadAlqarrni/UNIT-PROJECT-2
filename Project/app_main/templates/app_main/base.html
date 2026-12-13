@@ -17,8 +17,7 @@
     <nav class="navbar navbar-expand-lg" aria-label="Main">
         <div class="container">
             <a class="wordmark" href="{% url 'app_main:main_view' %}">
-                <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V14" stroke="#0F4A37" stroke-width="2.6" stroke-linecap="round"/><path d="M16 17c0-6 4-10 11-10 0 7-4 11-11 10Z" fill="#0F4A37"/><path d="M16 20c0-5-3.5-8.5-10-8.5 0 6 3.5 9 10 8.5Z" fill="#B8892A"/></svg>
-                Namaa
+                <img src="{% static 'img/logo.svg' %}" alt="Namaa" height="34">
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">
                 <span class="navbar-toggler-icon"></span>
@@ -82,7 +81,7 @@
 
 <footer class="site-footer">
     <div class="container footer-grid">
-        <div>&copy; 2025&ndash;2026 Namaa. A portfolio project: companies, figures and payments on this site are fictional.</div>
+        <div class="d-flex align-items-center gap-3"><img src="{% static 'img/logo.svg' %}" alt="Namaa" height="24"><span>&copy; 2025&ndash;2026 Namaa. A portfolio project: companies, figures and payments on this site are fictional.</span></div>
         <nav class="footer-links" aria-label="Footer">
             <a href="{% url 'app_business:business_detail_view' %}">Opportunities</a>
             <a href="{% url 'accounts:sign_up' %}?type=business">Raise funding</a>
