@@ -32,12 +32,30 @@ fail() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 log "Checking the server"
 . /etc/os-release
 [ "${ID:-}" = "ubuntu" ] || fail "This script supports Ubuntu only (found ${ID:-unknown})."
+# An existing site on this server keeps working: if Nginx already owns ports
+# 80/443 our two sites are added to it; otherwise Caddy serves them.
+PROXY=caddy
 for port in 80 443; do
   owner="$(ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'users:(("[^"]*' | head -1 | cut -d'"' -f2 || true)"
-  if [ -n "$owner" ] && [ "$owner" != "caddy" ]; then
-    fail "Port $port is already used by '$owner'. Stop it or put these apps behind it manually."
-  fi
+  case "$owner" in
+    ""|caddy) ;;
+    nginx) PROXY=nginx ;;
+    *) fail "Port $port is used by '$owner'. This script can share it with Nginx or Caddy only." ;;
+  esac
 done
+echo "Web server: $PROXY"
+
+# Pick local ports for the two apps that nothing else on the server uses.
+pick_port() {  # start service-name
+  local p=$1
+  if systemctl is-active -q "$2" 2>/dev/null && [ -f "/etc/systemd/system/$2.service" ]; then
+    grep -o '127.0.0.1:[0-9]*' "/etc/systemd/system/$2.service" | cut -d: -f2 && return
+  fi
+  while ss -ltnH "sport = :$p" 2>/dev/null | grep -q .; do p=$((p + 1)); done
+  echo "$p"
+}
+NAMAA_PORT="$(pick_port 8701 namaa)"
+MUZAWED_PORT="$(pick_port 8711 muzawed)"
 
 PUBLIC_IP="$(curl -fsS --max-time 10 https://api.ipify.org || curl -fsS --max-time 10 https://ifconfig.me || true)"
 [ -n "$PUBLIC_IP" ] || fail "Could not detect the public IP address."
@@ -54,8 +72,11 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv python3-dev git curl gnupg debian-keyring debian-archive-keyring \
   apt-transport-https build-essential libjpeg-dev zlib1g-dev libpq-dev iptables-persistent >/dev/null
+if [ "$PROXY" = "nginx" ]; then
+  apt-get install -y -qq certbot python3-certbot-nginx >/dev/null
+fi
 
-if ! command -v caddy >/dev/null; then
+if [ "$PROXY" = "caddy" ] && ! command -v caddy >/dev/null; then
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt > /etc/apt/sources.list.d/caddy-stable.list
   apt-get update -qq
@@ -148,8 +169,8 @@ EOF
   systemctl restart "$name"
 }
 
-deploy_app namaa UNIT-PROJECT-2 Project Project 8001 "$NAMAA_HOST"
-deploy_app muzawed MuzawedProject Muzawed Muzawed 8002 "$MUZAWED_HOST"
+deploy_app namaa UNIT-PROJECT-2 Project Project "$NAMAA_PORT" "$NAMAA_HOST"
+deploy_app muzawed MuzawedProject Muzawed Muzawed "$MUZAWED_PORT" "$MUZAWED_HOST"
 
 # ---------------------------------------------------------------- accounts
 log "Creating the demo account '$DEMO_USER' and the admin accounts"
@@ -191,20 +212,58 @@ a.is_staff = True; a.is_superuser = True; a.set_password(os.environ['ADMIN_PASSW
 "
 
 # ---------------------------------------------------------------- https
-log "Configuring HTTPS (Caddy)"
-cat > /etc/caddy/Caddyfile <<EOF
+if [ "$PROXY" = "caddy" ]; then
+  log "Configuring HTTPS (Caddy)"
+  cat > /etc/caddy/Caddyfile <<EOF
 $NAMAA_HOST {
     encode gzip
-    reverse_proxy 127.0.0.1:8001
+    reverse_proxy 127.0.0.1:$NAMAA_PORT
 }
 
 $MUZAWED_HOST {
     encode gzip
-    reverse_proxy 127.0.0.1:8002
+    reverse_proxy 127.0.0.1:$MUZAWED_PORT
 }
 EOF
-systemctl enable -q caddy
-systemctl reload caddy 2>/dev/null || systemctl restart caddy
+  systemctl enable -q caddy
+  systemctl reload caddy 2>/dev/null || systemctl restart caddy
+else
+  log "Adding the two sites to the existing Nginx (other sites are not touched)"
+  conf=/etc/nginx/sites-available/webapps-namaa-muzawed.conf
+  if [ -f "$conf" ] && grep -q "ssl_certificate" "$conf"; then
+    echo "Keeping the existing Nginx config (it already has certificates)."
+  else
+    : > "$conf"
+    for pair in "$NAMAA_HOST:$NAMAA_PORT" "$MUZAWED_HOST:$MUZAWED_PORT"; do
+      host="${pair%%:*}"; port="${pair##*:}"
+      cat >> "$conf" <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $host;
+    client_max_body_size 12m;
+    location / {
+        proxy_pass http://127.0.0.1:$port;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 90s;
+    }
+}
+
+EOF
+    done
+  fi
+  ln -sf "$conf" /etc/nginx/sites-enabled/webapps-namaa-muzawed.conf
+  if ! nginx -t >/dev/null 2>&1; then
+    rm -f /etc/nginx/sites-enabled/webapps-namaa-muzawed.conf
+    fail "Nginx rejected the new config, so it was removed and the existing site was left unchanged."
+  fi
+  systemctl reload nginx
+  certbot --nginx --non-interactive --agree-tos --register-unsafely-without-email --redirect \
+    -d "$NAMAA_HOST" -d "$MUZAWED_HOST" >/dev/null 2>&1 \
+    || echo "Certificate request failed for now (ports 80/443 may be closed in Oracle's Security List)."
+fi
 
 log "Waiting for the sites and their certificates"
 ok=1
