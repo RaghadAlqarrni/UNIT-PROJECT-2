@@ -144,7 +144,7 @@ deploy_app() {  # name repo django_dir wsgi_module port host
   manage migrate --noinput -v0
   manage createcachetable
   manage collectstatic --noinput -v0
-  sudo -u "$APP_USER" env DEMO_PASSWORD="$DEMO_PASSWORD" bash -c "set -a; . '$ENV_DIR/$name.env'; set +a; cd '$project' && '$dir/venv/bin/python' manage.py seed_demo --public-demo" | tail -1
+  sudo -u "$APP_USER" env DEMO_PASSWORD="$DEMO_PASSWORD" bash -c "set -a; . '$ENV_DIR/$name.env'; set +a; cd '$project' && '$dir/venv/bin/python' manage.py seed_demo --public-demo" | tail -2
 
   cat > "/etc/systemd/system/$name.service" <<EOF
 [Unit]
