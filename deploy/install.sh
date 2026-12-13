@@ -97,6 +97,8 @@ netfilter-persistent save >/dev/null 2>&1 || true
 # ---------------------------------------------------------------- app user
 id "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir "$APP_ROOT" --shell /usr/sbin/nologin "$APP_USER"
 mkdir -p "$APP_ROOT" "$ENV_DIR"
+# The app user must be able to enter this folder to read its own .env files.
+chown root:"$APP_USER" "$ENV_DIR"
 chmod 750 "$ENV_DIR"
 
 new_secret() { python3 -c 'import secrets; print(secrets.token_urlsafe(50))'; }
