@@ -1,3 +1,4 @@
+import json
 import tempfile
 from decimal import Decimal
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ from django.urls import reverse
 
 from accounts.models import BusinessProfile, InvestorProfile
 from .models import ProjectAnalysis
-from .services import AnalysisError, analyze_project, build_user_message, extract_documents
+from .services import AnalysisError, ai_provider, analyze_project, build_user_message, extract_documents
 
 TOOL_RESULT = {
     "summary": "Coffee subscriptions for offices.",
@@ -40,6 +41,25 @@ class FakeClient:
         )
 
 
+class FakeGemini:
+    """Stands in for google.genai.Client and records the request it receives."""
+
+    def __init__(self, text=None, error=None):
+        self.calls = []
+        self.models = self
+        self.text = json.dumps(TOOL_RESULT) if text is None else text
+        self.error = error
+
+    def generate_content(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return SimpleNamespace(
+            text=self.text,
+            usage_metadata=SimpleNamespace(prompt_token_count=900, candidates_token_count=250, thoughts_token_count=50),
+        )
+
+
 def pdf_bytes(text):
     from io import BytesIO
     from reportlab.pdfgen import canvas
@@ -51,7 +71,7 @@ def pdf_bytes(text):
     return buffer.getvalue()
 
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), ANTHROPIC_API_KEY="test-key")
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), ANTHROPIC_API_KEY="test-key", GEMINI_API_KEY="")
 class AnalystServiceTests(TestCase):
     def setUp(self):
         owner = User.objects.create_user("founder", "f@ex.com", "pass-12345-ok")
@@ -89,8 +109,33 @@ class AnalystServiceTests(TestCase):
         self.assertEqual(failed.status, ProjectAnalysis.Status.FAILED)
         self.assertIn("TimeoutError", failed.error)
 
+    def test_gemini_is_preferred_when_its_key_is_set(self):
+        with self.settings(GEMINI_API_KEY="g-key"):
+            self.assertEqual(ai_provider(), "gemini")
+        self.assertEqual(ai_provider(), "anthropic")
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), ANTHROPIC_API_KEY="test-key", AI_ANALYSES_PER_USER_PER_DAY=1)
+    def test_gemini_analysis_uses_the_json_schema_and_is_validated(self):
+        client = FakeGemini()
+        with self.settings(GEMINI_API_KEY="g-key", GEMINI_MODEL="gemini-test"):
+            analysis = analyze_project(self.project, self.user, client=client)
+        call = client.calls[0]
+        self.assertEqual(call["model"], "gemini-test")
+        self.assertEqual(call["config"].response_mime_type, "application/json")
+        self.assertIn("risks", call["config"].response_json_schema["properties"])
+        self.assertIn("untrusted", call["config"].system_instruction)
+        self.assertIn('<document name="Business plan">', call["contents"])
+        self.assertEqual(analysis.status, ProjectAnalysis.Status.DONE)
+        self.assertEqual(analysis.model_name, "gemini-test")
+        self.assertEqual(analysis.risks[1]["severity"], "medium")
+        self.assertEqual((analysis.input_tokens, analysis.output_tokens), (900, 300))
+
+    def test_gemini_reply_that_is_not_json_is_recorded_as_a_failure(self):
+        with self.assertRaises(AnalysisError):
+            analyze_project(self.project, self.user, client=FakeGemini(text="Sure! Here is the review."))
+        self.assertEqual(ProjectAnalysis.objects.get().status, ProjectAnalysis.Status.FAILED)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), ANTHROPIC_API_KEY="test-key", GEMINI_API_KEY="", AI_ANALYSES_PER_USER_PER_DAY=1)
 class AnalystViewTests(TestCase):
     def setUp(self):
         owner = User.objects.create_user("founder", "f@ex.com", "pass-12345-ok")

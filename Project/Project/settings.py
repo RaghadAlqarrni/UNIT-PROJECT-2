@@ -191,6 +191,9 @@ else:
 
 
 # AI analyst (Claude API). The feature turns itself off when no key is set.
+# AI analyst: Gemini is used when its key is set, otherwise Claude.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.8-flash"
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 AI_ANALYSES_PER_USER_PER_DAY = int(os.environ.get("AI_ANALYSES_PER_USER_PER_DAY", "10"))

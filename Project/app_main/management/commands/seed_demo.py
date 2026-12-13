@@ -28,6 +28,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 from accounts.models import BusinessProfile, Investment, InvestorProfile
 from ai_analyst.models import ProjectAnalysis
+from ai_analyst.services import ai_enabled
 from wallet.models import Payment
 
 
@@ -265,6 +266,8 @@ class Command(BaseCommand):
     def _sample_brief(self):
         project = BusinessProfile.objects.get(user__username=SAMPLE_BRIEF["username"])
         ProjectAnalysis.objects.filter(project=project, model_name="sample").delete()
+        if ai_enabled():
+            return  # the real analyst is on, so investors get a real brief instead
         if ProjectAnalysis.objects.filter(project=project, status=ProjectAnalysis.Status.DONE).exists():
             return  # a real brief already exists; keep it
         fields = {k: v for k, v in SAMPLE_BRIEF.items() if k != "username"}

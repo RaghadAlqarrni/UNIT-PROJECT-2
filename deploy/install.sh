@@ -8,7 +8,9 @@
 #
 # Optional variables:
 #   DEMO_USER          demo account username (default: raghad)
-#   ANTHROPIC_API_KEY  turns on the AI analyst (Namaa) and AI triage (Muzawed)
+#   GEMINI_API_KEY     turns on the AI analyst in Namaa with Google Gemini (kept for later runs)
+#   GEMINI_MODEL       optional, default gemini-3.8-flash
+#   ANTHROPIC_API_KEY  AI triage in Muzawed, and the Namaa analyst when no Gemini key is set
 #   BASE_DOMAIN        your own domain; default is <server-ip>.sslip.io (no DNS needed)
 #   BRANCH             git branch to deploy (default: ai-upgrade)
 
@@ -116,6 +118,8 @@ DJANGO_CSRF_TRUSTED_ORIGINS=https://$2
 TRUSTED_PROXY_COUNT=1
 SERVE_MEDIA=true
 ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-$(grep '^ANTHROPIC_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
+GEMINI_API_KEY=${GEMINI_API_KEY:-$(grep '^GEMINI_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
+GEMINI_MODEL=${GEMINI_MODEL:-$(grep '^GEMINI_MODEL=' "$file" 2>/dev/null | cut -d= -f2- || true)}
 EOF
   chown root:"$APP_USER" "$file"
   chmod 640 "$file"
