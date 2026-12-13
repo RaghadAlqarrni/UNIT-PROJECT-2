@@ -2,27 +2,27 @@
 {% load humanize %}
 {% block title %}{{ profile.project_name }} - Your project{% endblock %}
 {% block content %}
-<div class="container my-4">
+<div class="container page">
   <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
     <div>
-      <p class="text-soft mb-1">Your project</p>
-      <h1 class="fw-bold mb-0">{{ profile.project_name }}</h1>
-      <p class="text-soft mb-0">{{ profile.get_sector_display }}{% if profile.business_location %} &middot; {{ profile.business_location }}{% endif %}</p>
+      <p class="muted mb-1">Your project</p>
+      <h1 class="mb-1">{{ profile.project_name }}</h1>
+      <p class="muted mb-0">{{ profile.get_sector_display }}{% if profile.business_location %}, {{ profile.business_location }}{% endif %}</p>
     </div>
     <div class="d-flex gap-2">
-      {% if profile.is_approved %}<a href="{% url 'app_business:project_opp' profile.id %}" class="btn-outline-light-pill btn px-3">View public page</a>{% endif %}
-      <a href="{% url 'accounts:edit_project' %}" class="btn px-4 fw-bold"><i class="fas fa-pen me-1"></i> Edit project</a>
+      {% if profile.is_approved %}<a href="{% url 'app_business:project_opp' profile.id %}" class="btn btn-outline">View public page</a>{% endif %}
+      <a href="{% url 'accounts:edit_project' %}" class="btn btn-namaa">Edit project</a>
     </div>
   </div>
 
   {% if not profile.is_approved and profile.status == 'closed' %}
-    <div class="alert alert-danger"><strong>Not approved.</strong> Our team could not approve this project. Update it and contact us if you think this is a mistake.</div>
+    <div class="notice notice-risk mb-4"><strong>Not approved.</strong> Our team could not approve this project. Update it and contact us if you think this is a mistake.</div>
   {% elif not profile.is_approved %}
-    <div class="alert alert-warning"><strong>Under review.</strong> Our team is reviewing your project. You will get a notification here when it is approved and visible to investors. Adding a business plan and pitch deck speeds this up.</div>
+    <div class="notice mb-4"><strong>Under review.</strong> Our team is reviewing your project. You will get a notification here when it is approved and visible to investors. Adding a business plan and pitch deck speeds this up.</div>
   {% elif profile.status == 'funded' %}
-    <div class="alert alert-success"><strong>Fully funded.</strong> Congratulations, your project reached its goal.</div>
+    <div class="notice notice-ok mb-4"><strong>Fully funded.</strong> Congratulations, your project reached its goal.</div>
   {% else %}
-    <div class="alert alert-success"><strong>Live.</strong> Investors can see and invest in your project now.</div>
+    <div class="notice notice-ok mb-4"><strong>Live.</strong> Investors can see and invest in your project now.</div>
   {% endif %}
 
   <div class="row g-4">
@@ -32,7 +32,7 @@
           <strong>{{ profile.amount_raised|floatformat:0|intcomma }} SAR raised</strong>
           <span class="text-muted">{{ profile.funding_percentage|floatformat:0 }}% of {{ profile.funding_required|floatformat:0|intcomma }} SAR</span>
         </div>
-        <div class="funding-bar mb-3"><span style="width: {{ profile.funding_bar_width }}%"></span></div>
+        <div class="progress-track mb-3"><span style="width: {{ profile.funding_bar_width }}%"></span></div>
         <div class="row text-center g-2">
           <div class="col-4"><div class="text-muted small">Investors</div><div class="fw-bold fs-5">{{ investor_count }}</div></div>
           <div class="col-4"><div class="text-muted small">Equity offered</div><div class="fw-bold fs-5">{{ profile.equity_offered }}%</div></div>
@@ -41,11 +41,11 @@
       </div>
 
       <div class="panel">
-        <h5 class="mb-3">Investments received</h5>
+        <h2 class="h5 mb-3">Investments received</h2>
         {% for inv in investments %}
           <div class="d-flex justify-content-between py-2 border-bottom">
             <span>Investment<br><small class="text-muted">{{ inv.created_at|date:"j M Y, H:i" }}</small></span>
-            <strong class="text-success">+{{ inv.amount|floatformat:2|intcomma }} SAR</strong>
+            <strong>+{{ inv.amount|floatformat:2|intcomma }} SAR</strong>
           </div>
         {% empty %}
           <p class="text-muted mb-0">No investments yet.{% if not profile.is_approved %} They will appear here once your project is approved.{% endif %}</p>
@@ -55,26 +55,26 @@
 
     <div class="col-lg-4">
       <div class="panel mb-4">
-        <h5 class="mb-3">Documents</h5>
+        <h2 class="h5 mb-3">Documents</h2>
         <ul class="list-unstyled mb-3">
           <li class="d-flex justify-content-between py-2 border-bottom">
             <span>Business plan</span>
-            {% if profile.business_plan %}<a href="{% url 'app_business:project_document' profile.id 'business_plan' %}" target="_blank" rel="noopener" class="text-success">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
+            {% if profile.business_plan %}<a href="{% url 'app_business:project_document' profile.id 'business_plan' %}" target="_blank" rel="noopener">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
           </li>
           <li class="d-flex justify-content-between py-2 border-bottom">
             <span>Pitch deck</span>
-            {% if profile.pitch_deck %}<a href="{% url 'app_business:project_document' profile.id 'pitch_deck' %}" target="_blank" rel="noopener" class="text-success">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
+            {% if profile.pitch_deck %}<a href="{% url 'app_business:project_document' profile.id 'pitch_deck' %}" target="_blank" rel="noopener">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
           </li>
           <li class="d-flex justify-content-between py-2">
             <span>Registration <small class="text-muted d-block">Only you and our team</small></span>
-            {% if profile.registration_document %}<a href="{% url 'app_business:project_document' profile.id 'registration_document' %}" target="_blank" rel="noopener" class="text-success">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
+            {% if profile.registration_document %}<a href="{% url 'app_business:project_document' profile.id 'registration_document' %}" target="_blank" rel="noopener">Open</a>{% else %}<span class="text-muted">Missing</span>{% endif %}
           </li>
         </ul>
-        <a href="{% url 'accounts:edit_project' %}" class="small text-success">Upload or replace documents</a>
+        <a href="{% url 'accounts:edit_project' %}" class="small">Upload or replace documents</a>
       </div>
 
       <div class="panel">
-        <h5 class="mb-3">Notifications</h5>
+        <h2 class="h5 mb-3">Notifications</h2>
         {% for note in notifications %}
           <p class="mb-2">{{ note.message }}<br><small class="text-muted">{{ note.timestamp|naturaltime }}</small></p>
         {% empty %}

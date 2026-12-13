@@ -1,54 +1,47 @@
 {% extends 'app_main/base.html' %}
-{% load static %}
 {% block title %}Add money - Namaa{% endblock %}
 {% block content %}
-<div class="container my-5">
-    <div class="row justify-content-center align-items-center g-5">
-        <div class="col-lg-5">
-            <div class="panel">
-                <h3 class="mb-1">Add money to your wallet</h3>
-                <p class="text-muted mb-3">Pay by card. Your wallet balance is used for investments.</p>
-                <div class="alert alert-warning small py-2" role="alert">
-                    <i class="fas fa-flask me-1"></i> Demo mode: no real charge is made. Use a test card such as 4111 1111 1111 1111.
-                    Card details are validated and then discarded; only the last 4 digits are kept.
+<div class="auth-wrap">
+            <div class="panel auth-card">
+                <a href="{% url 'wallet:wallet_view' %}" class="back-link">Wallet</a>
+                <h1>Add money</h1>
+                <p class="lead-line">Top up by card. The balance stays in your wallet until you invest it.</p>
+                <div class="notice mb-4">
+                    <strong>Demo site.</strong> No card is charged. Use the test card 4111 1111 1111 1111 with any future expiry.
+                    Only the last four digits are kept.
                 </div>
 
                 <form method="POST" novalidate autocomplete="off">
                     {% csrf_token %}
                     <div class="mb-3">
-                        <label class="form-label fw-semibold" for="id_card_number">Card number</label>
+                        <label class="form-label" for="id_card_number">Card number</label>
                         <input type="text" inputmode="numeric" id="id_card_number" name="card_number" class="form-control {% if form.card_number.errors %}is-invalid{% endif %}" placeholder="1234 5678 9012 3456" autocomplete="cc-number">
                         {% for e in form.card_number.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold" for="id_card_name">Name on card</label>
+                        <label class="form-label" for="id_card_name">Name on card</label>
                         <input type="text" id="id_card_name" name="card_name" value="{{ form.card_name.value|default:'' }}" class="form-control {% if form.card_name.errors %}is-invalid{% endif %}" autocomplete="cc-name">
                         {% for e in form.card_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-semibold" for="id_expiry_date">Expiry</label>
+                            <label class="form-label" for="id_expiry_date">Expiry</label>
                             <input type="text" id="id_expiry_date" name="expiry_date" value="{{ form.expiry_date.value|default:'' }}" class="form-control {% if form.expiry_date.errors %}is-invalid{% endif %}" placeholder="MM/YY" autocomplete="cc-exp">
                             {% for e in form.expiry_date.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                         </div>
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-semibold" for="id_cvv">CVV</label>
+                            <label class="form-label" for="id_cvv">CVV</label>
                             <input type="password" inputmode="numeric" id="id_cvv" name="cvv" class="form-control {% if form.cvv.errors %}is-invalid{% endif %}" placeholder="123" autocomplete="cc-csc">
                             {% for e in form.cvv.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                         </div>
                     </div>
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold" for="id_amount">Amount (SAR)</label>
+                    <div class="mb-2">
+                        <label class="form-label" for="id_amount">Amount (SAR)</label>
                         <input type="number" min="1" step="1" id="id_amount" name="amount" value="{{ form.amount.value|default:'' }}" class="form-control form-control-lg {% if form.amount.errors %}is-invalid{% endif %}" placeholder="1000">
                         {% for e in form.amount.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
                     </div>
-                    <button type="submit" class="btn w-100 py-2 fw-bold">Add money</button>
+                    <button type="submit" class="btn btn-namaa btn-lg w-100 mt-3">Add money</button>
                 </form>
             </div>
-        </div>
-        <div class="col-lg-4 d-none d-lg-block text-center">
-            <img src="{% static 'img/Mobile-Payment.png' %}" alt="" class="img-fluid">
-        </div>
-    </div>
 </div>
 {% endblock %}

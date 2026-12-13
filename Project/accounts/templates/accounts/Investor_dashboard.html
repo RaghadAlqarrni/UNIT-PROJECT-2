@@ -1,85 +1,80 @@
 {% extends 'app_main/base.html' %}
-{% load static %}
 {% load humanize %}
+{% block title %}My investments - Namaa{% endblock %}
 {% block content %}
-<div class="container my-5 text-white">
-
-  <!-- Investor Info -->
-  <div class="card p-4 mb-4" style="background-color: #006C48; border-radius: 12px;">
-    <div class="d-flex align-items-center">
-      <img src="{% static 'img/profle.png' %}" class="rounded-circle me-3" width="70" height="70" alt="Investor Avatar">
-      <div>
-        <h4 class="mb-1 text-white">{{ investor.user.get_full_name|default:investor.user.username }}</h4>
-        <small class="text-white-50">{{ investor.user.email }}</small>
-      </div>
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>My investments</h1>
+      <p>Signed in as {{ investor.user.get_full_name|default:investor.user.username }}{% if investor.user.email %} ({{ investor.user.email }}){% endif %}.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'wallet:diposit' %}" class="btn btn-outline">Add money</a>
+      <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-namaa">Find a project</a>
     </div>
   </div>
 
-  <!-- Stats -->
-  <div class="row text-center mb-4">
-    <div class="col-md-4">
-      <div class="p-3" style="background-color: #6AA894; color: white; border-radius: 12px;">
-        <h6>Projects Invested</h6>
-        <strong>{{ investor.projects_count }}</strong>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="p-3" style="background-color: #6AA894; color: white; border-radius: 12px;">
-        <h6>Wallet balance</h6>
-        <strong>{{ wallet_balance|floatformat:2|intcomma }} SAR</strong>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="p-3" style="background-color: #6AA894; color: white; border-radius: 12px;">
-        <h6>Investor Level</h6>
-        <strong>{{ investor.level }}</strong>
-      </div>
-    </div>
+  <div class="stat-row">
+    <div><span>Wallet balance</span><strong>{{ wallet_balance|floatformat:2|intcomma }} SAR</strong></div>
+    <div><span>Projects backed</span><strong>{{ investor.projects_count }}</strong></div>
+    <div><span>Investor level</span><strong>{{ investor.level }}</strong></div>
   </div>
 
-  <!-- Investments -->
-  <h5 class="mb-3" style="color: #EFC234;">Your Investments</h5>
-  {% if investments %}
-    <div class="table-responsive">
-      <table class="table table-bordered table-hover text-white">
-        <thead style="background-color: #006C48;">
-          <tr>
-            <th>Project</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Funding %</th>
-          </tr>
-        </thead>
-        <tbody>
-            {% for inv in investments %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel">
+        <h2 class="h4 mb-3">Your positions</h2>
+        {% if investments %}
+          <table class="deal-table">
+            <thead>
+              <tr><th scope="col">Project</th><th scope="col">Round progress</th><th scope="col" class="num">You put in</th><th scope="col" class="num">Date</th></tr>
+            </thead>
+            <tbody>
+              {% for inv in investments %}
               <tr>
-                <td><a class="text-success fw-semibold" href="{% url 'app_business:project_opp' inv.project.id %}">{{ inv.project.project_name }}</a></td>
-                <td>{{ inv.amount|floatformat:2|intcomma }} SAR</td>
-                <td>{{ inv.project.get_status_display }}</td>
-                <td>{{ inv.project.funding_percentage|floatformat:0 }}%</td>
+                <td>
+                  <div class="deal-name">
+                    <img src="{{ inv.project.image_url }}" alt="">
+                    <div>
+                      <a href="{% url 'app_business:project_opp' inv.project.id %}">{{ inv.project.project_name }}</a>
+                      <span><span class="status status-{{ inv.project.status }}">{{ inv.project.get_status_display }}</span></span>
+                    </div>
+                  </div>
+                </td>
+                <td class="progress-cell">
+                  <small class="num">{{ inv.project.funding_percentage|floatformat:0 }}% of {{ inv.project.funding_required|floatformat:0|intcomma }} SAR</small>
+                  <div class="progress-track mt-1"><span style="width: {{ inv.project.funding_bar_width }}%"></span></div>
+                </td>
+                <td class="num" data-label="You put in"><strong>{{ inv.amount|floatformat:2|intcomma }} SAR</strong></td>
+                <td class="num" data-label="Date">{{ inv.created_at|date:"j M Y" }}</td>
               </tr>
-            {% endfor %}
-          </tbody>          
-      </table>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            <h2>You have not backed a project yet</h2>
+            <p class="mx-auto mb-3">Add money to your wallet, then invest from 100 SAR in any open project.</p>
+            <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-namaa">See open projects</a>
+          </div>
+        {% endif %}
+      </div>
     </div>
-  {% else %}
-    <p class="text-light">You haven't invested in any projects yet.</p>
-  {% endif %}
 
-  <!-- Notifications -->
-  <h5 class="mt-5 mb-3" style="color: #EFC234;">Recent Notifications</h5>
-  {% if notifications %}
-    <ul class="list-group">
-      {% for note in notifications %}
-        <li class="list-group-item" style="background-color: #f8f9fa; color: #212529;">
-          {{ note.message }}
-          <small class="text-muted d-block">{{ note.timestamp|naturaltime }}</small>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="text-light">No new notifications.</p>
-  {% endif %}
-
+    <div class="col-lg-4">
+      <div class="panel">
+        <h2 class="h4 mb-2">Updates</h2>
+        {% if notifications %}
+          <ul class="ledger">
+            {% for note in notifications %}
+              <li><span>{{ note.message }}<small>{{ note.timestamp|naturaltime }}</small></span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted mb-0">Nothing new. You will see confirmations and project news here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock content %}

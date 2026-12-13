@@ -1,136 +1,109 @@
 {% extends 'app_main/base.html' %}
-{% load static %}
-{% block title %}Namaa - Invest in Saudi startups{% endblock %}
+{% load humanize %}
+{% block title %}Namaa: invest in Saudi startups from 100 SAR{% endblock %}
 {% block content %}
 
-<div class="main-div">
-
-    <!-- Header Section -->
-    <div class="div-text">
-        <div class="text">
-            <h2>Invest smartly and discover <br> new opportunities to grow your wealth.</h2>
-            <p class="text-soft">Namaa connects Saudi founders with investors. Browse vetted projects, read an AI due-diligence brief,<br> and invest from your wallet in a few clicks.</p>
-            <a href="{% url 'accounts:sign_up' %}?type=investor" class="btn px-3">Sign up as investor</a>
-            <a href="{% url 'accounts:sign_up' %}?type=business" class="btn btn-outline-light-pill ms-2 px-3">Raise funding</a>
-        </div>
-    </div>
-
-    <div class="img-div">
-        <img src="{% static 'img/coin.svg' %}" alt="Coin Illustration">
-    </div>
-
-    <!-- Features Section -->
-    <div class="container mt-2">
-        <h3 class="text-center mt-5">Why Namaa</h3>
-        <div class="row text-center">
-            <div class="col-md-4">
-                <span class="material-symbols-outlined fs-1">query_stats</span>
-                <h5>Explore Investments</h5>
-                <p>Find new opportunities and grow your portfolio.</p>
+<section class="hero">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <h1>Back Saudi founders from 100 SAR.</h1>
+                <p class="sub">Every project is reviewed by our team before it is listed, and comes with an AI brief that points out the risks and the numbers worth checking.</p>
+                <div class="hero-actions">
+                    <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-namaa btn-lg">Browse opportunities</a>
+                    <a href="{% url 'accounts:sign_up' %}?type=business" class="btn btn-outline btn-lg">Raise funding</a>
+                </div>
+                <div class="hero-facts">
+                    <div><strong>{{ stats.open_count }}</strong>projects raising now</div>
+                    <div><strong>{{ stats.raised|floatformat:0|intcomma }} SAR</strong>raised on Namaa</div>
+                </div>
             </div>
-            <div class="col-md-4">
-                <span class="material-symbols-outlined fs-1">auto_awesome</span>
-                <h5>AI due-diligence brief</h5>
-                <p>Get the risks, numbers to verify and questions to ask before you invest.</p>
-            </div>
-            <div class="col-md-4">
-                <span class="material-symbols-outlined fs-1">trackpad_input</span>
-                <h5>Track Your Investments</h5>
-                <p>Manage and monitor your investments easily.</p>
-            </div>
-        </div>
-    </div>
 
-    <!-- Projects Section -->
-    {% if user.is_authenticated %}
-    <div class="container my-5 text-center">
-        <h2 class="mb-4 section-title">Latest investment opportunities</h2>
-        <div class="row justify-content-center">
-            {% for project in projects %}
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 shadow" style="border-radius: 20px;">
-                        <img src="{{ project.image_url }}" class="card-img-top" alt="{{ project.project_name }}" style="height: 220px; object-fit: cover; border-top-left-radius: 20px; border-top-right-radius: 20px;">
-                        <div class="card-body text-start">
-                            <h5 class="card-title">{{ project.project_name }}</h5>
-                            <p class="card-text text-muted mb-1"><strong>Founder:</strong> {{ project.founder_name }}</p>
-                            <p class="card-text text-muted mb-1"><strong>Sector:</strong> {{ project.get_sector_display }}</p>
-                            <p class="card-text">{{ project.description|truncatewords:20 }}</p>
-                            <a href="{% url 'app_business:project_opp' project.id %}" class="btn mt-2 px-4">View project</a>
+            <div class="col-lg-6">
+                {% if featured %}
+                <article class="deal-sheet" aria-label="Closest to its goal: {{ featured.project_name }}">
+                    <img class="deal-sheet-cover" src="{{ featured.image_url }}" alt="">
+                    <div class="deal-sheet-body">
+                        <p class="deal-sheet-tag">Closest to its goal</p>
+                        <h2>{{ featured.project_name }}</h2>
+                        <p class="sector mb-3">{{ featured.get_sector_display }}{% if featured.business_location %}, {{ featured.business_location }}{% endif %}</p>
+                        <p class="mb-3">{{ featured.description|truncatewords:32 }}</p>
+                        <div class="funding-line">
+                            <strong class="num">{{ featured.amount_raised|floatformat:0|intcomma }} SAR</strong>
+                            <span class="muted num">{{ featured.funding_percentage|floatformat:0 }}%</span>
                         </div>
-                    </div>
-                </div>
-            {% empty %}
-                <p class="text-soft">No projects available at the moment.</p>
-            {% endfor %}
-        </div>
-    </div>
-    {% else %}
-    <div class="container text-center my-5">
-        <h4 class="text-soft">Please <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn px-3">sign in</a> to view investment opportunities.</h4>
-    </div>
-    {% endif %}
-
-    <!-- Risk Disclosure Section -->
-    <section class="section section-light-bg" id="RiskDisclosures">
-        <div class="container text-center">
-            <div class="row justify-content-center">
-                <div class="col-md-10">
-                    <div class="bg-warning p-4 rounded shadow-sm bg-white">
-                        <h4 class="text-dark">Risk Disclosure</h4>
-                        <p class="text-dark">
-                            Investing through our crowdfunding platform carries high risks, including potential loss of capital 
-                            and difficulty in liquidating investments. Please conduct thorough research and consult a financial advisor before making investment decisions.
-                        </p>
-                        <div class="container mt-3 text-center">
-                            <button class="btn btn-danger mt-2" data-bs-toggle="modal" data-bs-target="#riskModal">
-                                <i class="fas fa-exclamation-triangle me-2"></i> Risk Disclosures
-                            </button>
+                        <div class="progress-track" role="progressbar" aria-valuenow="{{ featured.funding_bar_width|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ featured.funding_bar_width }}%"></span></div>
+                        <dl class="deal-terms">
+                            <div><dt>Target</dt><dd>{{ featured.funding_required|floatformat:0|intcomma }} SAR</dd></div>
+                            <div><dt>Equity offered</dt><dd>{{ featured.equity_offered|floatformat:0 }}%</dd></div>
+                            <div><dt>Expected return</dt><dd>{{ featured.expected_roi|floatformat:0 }}%</dd></div>
+                        </dl>
+                        {% if featured_brief %}
+                        <div class="brief-peek">
+                            The AI brief flags {% with n=featured_brief.risks|length %}<strong>{{ n }} risk{{ n|pluralize }}</strong>{% endwith %} and {{ featured_brief.questions_for_founder|length }} questions to ask the founder.
                         </div>
+                        {% endif %}
+                        <a href="{% url 'app_business:project_opp' featured.id %}" class="btn btn-namaa w-100 mt-3">View project</a>
                     </div>
+                </article>
+                {% else %}
+                <div class="empty-state">
+                    <h2>No projects are raising right now</h2>
+                    <p class="mx-auto">New projects appear here once our team approves them.</p>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Modal -->
-    <div class="modal fade" id="riskModal" tabindex="-1" aria-labelledby="riskModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="riskModalLabel">Risk Disclosures</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-dark">
-                    <h6>Introduction</h6>
-                    <p>We at Namaa are committed to transparency for both investors and projects. However, investing through the Namaa crowdfunding platform carries a number of risks that all parties should consider before making investment decisions.</p>
-
-                    <h6>Investment Risks</h6>
-                    <ul>
-                        <li><strong>Capital Loss:</strong> There is a significant risk of losing part or all of the invested capital.</li>
-                        <li><strong>Lack of Liquidity:</strong> Investments in startups are often illiquid.</li>
-                        <li><strong>Business Failure:</strong> Projects may fail, resulting in loss of investment.</li>
-                    </ul>
-
-                    <h6>Market Risks</h6>
-                    <ul>
-                        <li><strong>Market Volatility:</strong> Economic changes can affect project performance.</li>
-                        <li><strong>Competition:</strong> Competition may reduce returns.</li>
-                    </ul>
-
-                    <h6>Legal Risks</h6>
-                    <ul>
-                        <li><strong>IP Issues:</strong> Projects may face legal claims affecting performance.</li>
-                    </ul>
-
-                    <h6>Disclaimer</h6>
-                    <p>These disclosures are not exhaustive. Please consult a licensed financial advisor before making investment decisions.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
+                {% endif %}
             </div>
         </div>
     </div>
-</div>
+</section>
 
+<section class="section" id="how-it-works">
+    <div class="container">
+        <div class="section-head">
+            <h2>How investing works</h2>
+            <p>Three steps, all from your Namaa account.</p>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <h3>Add money to your wallet</h3>
+                <p>Create an investor account and top up by card. Your balance stays in your wallet until you invest.</p>
+            </div>
+            <div class="step">
+                <h3>Read the project and its brief</h3>
+                <p>See the founder's plan, the funding terms and an AI brief listing risks, claims to verify and questions to ask.</p>
+            </div>
+            <div class="step">
+                <h3>Invest from 100 SAR</h3>
+                <p>Choose an amount up to what the project still needs. You get a PDF confirmation by email.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if projects %}
+<section class="section band">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 section-head">
+            <div>
+                <h2>Also raising</h2>
+                <p>Approved projects, most funded first.</p>
+            </div>
+            <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-outline">See all opportunities</a>
+        </div>
+        <div class="panel p-0 px-md-3 pt-md-3">
+            {% include 'app_business/_deal_table.html' with projects=projects %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section band-palm">
+    <div class="container founder-strip">
+        <div>
+            <h2>Raising for your company?</h2>
+            <p>List your project with your plan and deck. Our team reviews every project before investors see it.</p>
+        </div>
+        <a href="{% url 'accounts:sign_up' %}?type=business" class="btn btn-light btn-lg">Start your listing</a>
+    </div>
+</section>
 {% endblock %}

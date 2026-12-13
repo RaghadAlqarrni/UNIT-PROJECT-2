@@ -2,46 +2,52 @@
 {% load humanize %}
 {% block title %}Wallet - Namaa{% endblock %}
 {% block content %}
-<div class="container my-5">
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+<div class="container page">
+    <div class="page-head">
         <div>
-            <p class="text-soft mb-1">{{ wallet_owner }}'s wallet</p>
-            <h1 class="fw-bold mb-0">{{ wallet_balance|floatformat:2|intcomma }} SAR</h1>
-            <p class="text-soft mb-0">available to invest</p>
+            <p class="muted mb-1">Available to invest</p>
+            <div class="balance-figure">{{ wallet_balance|floatformat:2|intcomma }} SAR</div>
         </div>
-        <a href="{% url 'wallet:diposit' %}" class="btn px-4 py-2 fw-bold"><i class="fas fa-plus me-1"></i> Add money</a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-outline">Find a project</a>
+            <a href="{% url 'wallet:diposit' %}" class="btn btn-namaa">Add money</a>
+        </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3"><div class="stat"><div class="label">Total added</div><div class="value">{{ total_deposits|floatformat:0|intcomma }}</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat"><div class="label">Total invested</div><div class="value">{{ total_invested|floatformat:0|intcomma }}</div></div></div>
+    <div class="stat-row">
+        <div><span>Total added</span><strong>{{ total_deposits|floatformat:2|intcomma }} SAR</strong></div>
+        <div><span>Total invested</span><strong>{{ total_invested|floatformat:2|intcomma }} SAR</strong></div>
     </div>
 
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="panel h-100">
-                <h5 class="mb-3">Top-ups</h5>
+                <h2 class="h4 mb-2">Money in</h2>
+                <ul class="ledger">
                 {% for p in payments %}
-                    <div class="d-flex justify-content-between py-2 border-bottom">
-                        <span>Card &bull;&bull;&bull;&bull; {{ p.card_last4|default:"----" }}<br><small class="text-muted">{{ p.payment_date|date:"j M Y, H:i" }}</small></span>
-                        <strong class="text-success">+{{ p.amount|floatformat:2|intcomma }}</strong>
-                    </div>
+                    <li>
+                        <span>Card ending {{ p.card_last4|default:"----" }}<small>{{ p.payment_date|date:"j M Y, H:i" }}</small></span>
+                        <span class="amount in">+{{ p.amount|floatformat:2|intcomma }} SAR</span>
+                    </li>
                 {% empty %}
-                    <p class="text-muted mb-0">No top-ups yet.</p>
+                    <li><span class="muted">No top-ups yet. <a href="{% url 'wallet:diposit' %}">Add money</a> to start investing.</span></li>
                 {% endfor %}
+                </ul>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="panel h-100">
-                <h5 class="mb-3">Investments</h5>
+                <h2 class="h4 mb-2">Money out</h2>
+                <ul class="ledger">
                 {% for inv in investments %}
-                    <div class="d-flex justify-content-between py-2 border-bottom">
-                        <span><a href="{% url 'app_business:project_opp' inv.project.id %}" class="text-decoration-none text-dark fw-semibold">{{ inv.project.project_name }}</a><br><small class="text-muted">{{ inv.created_at|date:"j M Y" }}</small></span>
-                        <strong>-{{ inv.amount|floatformat:2|intcomma }}</strong>
-                    </div>
+                    <li>
+                        <span><a href="{% url 'app_business:project_opp' inv.project.id %}">{{ inv.project.project_name }}</a><small>{{ inv.created_at|date:"j M Y" }}</small></span>
+                        <span class="amount">&minus;{{ inv.amount|floatformat:2|intcomma }} SAR</span>
+                    </li>
                 {% empty %}
-                    <p class="text-muted mb-0">No investments yet.</p>
+                    <li><span class="muted">No investments yet.</span></li>
                 {% endfor %}
+                </ul>
             </div>
         </div>
     </div>

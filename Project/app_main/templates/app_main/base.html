@@ -1,114 +1,96 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE }}">
+{% load static %}<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Namaa{% endblock %}</title>
-
+    <meta name="description" content="Namaa lets investors in Saudi Arabia back reviewed early-stage companies from 100 SAR, with an AI brief on every project.">
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="preload" href="{% static 'fonts/schibsted-grotesk-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/namaa.css' %}">
 </head>
 <body>
-<div class="main-div">
+<a class="visually-hidden-focusable btn btn-namaa position-absolute m-2" href="#main">Skip to content</a>
 
-    <!-- Navbar -->
-    <nav id="mainSiteHeader" class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-2">
+<header class="site-header">
+    <nav class="navbar navbar-expand-lg" aria-label="Main">
         <div class="container">
-            <a class="navbar-brand" href="{% url 'app_main:main_view' %}">
-                <img src="{% static 'img/logo.svg' %}" alt="Site Logo" class="primary-site-logo" height="34">
+            <a class="wordmark" href="{% url 'app_main:main_view' %}">
+                <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V14" stroke="#0F4A37" stroke-width="2.6" stroke-linecap="round"/><path d="M16 17c0-6 4-10 11-10 0 7-4 11-11 10Z" fill="#0F4A37"/><path d="M16 20c0-5-3.5-8.5-10-8.5 0 6 3.5 9 10 8.5Z" fill="#B8892A"/></svg>
+                Namaa
             </a>
-
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
-
-            <div class="collapse navbar-collapse gap-2" id="navbarNav">
-                <ul class="navbar-nav mx-auto text-center">
-                
-                    <li class="nav-item"><a class="nav-link" href="{% url 'app_main:main_view' %}">Home</a></li>
-                    
-                    <li class="nav-item"><a class="nav-link" href="{% url 'app_business:business_detail_view' %}">Investment opportunities</a></li>                    <li class="nav-item"><a class="nav-link" href="{% url 'app_main:contact' %}">Contact us</a></li>
-                    
-                    <li class="nav-item"><a class="nav-link" href="{% url 'app_main:about_view' %}">About us</a></li>
+            {% with path=request.path %}
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav ms-lg-4 me-auto gap-lg-1">
+                    <li class="nav-item"><a class="nav-link {% if '/business/' in path %}active{% endif %}" href="{% url 'app_business:business_detail_view' %}">Opportunities</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'app_main:main_view' %}#how-it-works">How it works</a></li>
+                    <li class="nav-item"><a class="nav-link {% if path == '/about/' %}active{% endif %}" href="{% url 'app_main:about_view' %}">About</a></li>
+                    <li class="nav-item"><a class="nav-link {% if path == '/contact/' %}active{% endif %}" href="{% url 'app_main:contact' %}">Contact</a></li>
                 </ul>
-
                 {% if request.user.is_authenticated %}
-                <div class="d-flex gap-1 align-items-center text-dark">
-                    <img src="{% static 'img/profle.png' %}" class="rounded-circle avatar" width="40" />
-                    <div class="dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            {{ request.user.username }}
-                        </a>
-                        <div class="dropdown-menu p-3">
-                            {% if request.user.businessprofile %}
-                                <a class="dropdown-item" href="{% url 'accounts:business_dashboard' %}">Profile</a>
-                            {% elif request.user.investorprofile %}
-                                <a class="dropdown-item" href="{% url 'accounts:investor_dashboard' %}">Profile</a>
-                            {% endif %}
-                            <a class="dropdown-item" href="{% url 'wallet:wallet_view' %}">Your wallet</a>
-                            <a class="dropdown-item" href="{% url 'accounts:change_password' %}">Change password</a>
-                            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
-                                {% csrf_token %}
-                                <button type="submit" class="dropdown-item">Log out</button>
-                            </form>
-                        </div>
+                <div class="dropdown py-2 py-lg-0">
+                    <a class="account-chip dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="initial" aria-hidden="true">{{ request.user.first_name|default:request.user.username|first|upper }}</span>
+                        {{ request.user.first_name|default:request.user.username }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        {% if request.user.businessprofile %}
+                            <a class="dropdown-item" href="{% url 'accounts:business_dashboard' %}">My project</a>
+                        {% elif request.user.investorprofile %}
+                            <a class="dropdown-item" href="{% url 'accounts:investor_dashboard' %}">My investments</a>
+                            <a class="dropdown-item" href="{% url 'wallet:wallet_view' %}">Wallet</a>
+                        {% endif %}
+                        {% if request.user.is_staff %}<a class="dropdown-item" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+                        <a class="dropdown-item" href="{% url 'accounts:change_password' %}">Change password</a>
+                        <hr class="dropdown-divider">
+                        <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="dropdown-item">Sign out</button>
+                        </form>
                     </div>
                 </div>
                 {% else %}
-                <div class="d-flex gap-2">
-                    <a class="log" href="{% url 'accounts:sign_in' %}">Log in</a>
-                    <a class="sign" href="{% url 'accounts:sign_up' %}">Sign up</a>
+                <div class="d-flex gap-2 py-2 py-lg-0">
+                    <a class="btn btn-outline" href="{% url 'accounts:sign_in' %}">Sign in</a>
+                    <a class="btn btn-namaa" href="{% url 'accounts:sign_up' %}">Create account</a>
                 </div>
                 {% endif %}
             </div>
+            {% endwith %}
         </div>
     </nav>
+</header>
 
-<!-- Page Content -->
-<main class="container py-3">
-    {% if messages %}
-      <div class="container mt-3">
-        {% for message in messages %}
-          {% if message.tags == 'success' %}
-            <div class="alert alert-dismissible fade show shadow-sm rounded-3" role="alert" style="background-color: #006C48; color: white; font-size: 0.95rem;">
-              <i class="fas fa-check-circle me-2"></i> {{ message }}
-          {% elif message.tags == 'error' %}
-            <div class="alert alert-dismissible fade show shadow-sm rounded-3" role="alert" style="background-color: #dc3545; color: white; font-size: 0.95rem;">
-              <i class="fas fa-times-circle me-2"></i> {{ message }}
-          {% elif message.tags == 'warning' %}
-            <div class="alert alert-dismissible fade show shadow-sm rounded-3" role="alert" style="background-color: #ffc107; color: black; font-size: 0.95rem;">
-              <i class="fas fa-exclamation-triangle me-2"></i> {{ message }}
-          {% else %}
-            <div class="alert alert-dismissible fade show shadow-sm rounded-3" role="alert" style="background-color: #f0f0f0; color: #333; font-size: 0.95rem;">
-              <i class="fas fa-info-circle me-2"></i> {{ message }}
-          {% endif %}
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
-      </div>
-    {% endif %}
-  
-    {% block content %}{% endblock %}
-  </main>
-  
-    <!-- Footer -->
-    <footer class="bg-light text-center py-2 mt-3">
-        <hr class="my-2">
-        <div class="container">
-            <img src="{% static 'img/logo.svg' %}" alt="Site Logo" class="primary-site-logo" height="28">
-            <div class="mb-2">
-                <a href="https://facebook.com" class="text-dark me-2"><i class="fab fa-facebook-f"></i></a>
-                <a href="https://linkedin.com" class="text-dark me-2"><i class="fab fa-linkedin-in"></i></a>
-                <a href="https://youtube.com" class="text-dark me-2"><i class="fab fa-youtube"></i></a>
-                <a href="https://instagram.com" class="text-dark"><i class="fab fa-instagram"></i></a>
-            </div>
-            <small class="text-muted">&copy; 2025&ndash;2026 Namaa. All rights reserved.</small>
-        </div>
-    </footer>
+{% if messages %}
+<div class="container" role="status">
+    {% for message in messages %}
+    <div class="flash flash-{{ message.tags|default:'info' }} alert fade show">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+    </div>
+    {% endfor %}
 </div>
+{% endif %}
+
+<main id="main">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div>&copy; 2025&ndash;2026 Namaa. A portfolio project: companies, figures and payments on this site are fictional.</div>
+        <nav class="footer-links" aria-label="Footer">
+            <a href="{% url 'app_business:business_detail_view' %}">Opportunities</a>
+            <a href="{% url 'accounts:sign_up' %}?type=business">Raise funding</a>
+            <a href="{% url 'app_main:about_view' %}">About</a>
+            <a href="{% url 'app_main:contact' %}">Contact</a>
+        </nav>
+    </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/app.js' %}"></script>

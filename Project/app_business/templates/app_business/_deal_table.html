@@ -1,0 +1,39 @@
+{% load humanize %}
+<table class="deal-table">
+    <thead>
+        <tr>
+            <th scope="col">Project</th>
+            <th scope="col">Funding</th>
+            <th scope="col" class="num">Target</th>
+            <th scope="col" class="num">Equity</th>
+            <th scope="col" class="num">Expected return</th>
+            <th scope="col"><span class="visually-hidden">Open</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for project in projects %}
+        <tr>
+            <td>
+                <div class="deal-name">
+                    <img src="{{ project.image_url }}" alt="">
+                    <div>
+                        <a href="{% url 'app_business:project_opp' project.id %}">{{ project.project_name }}</a>{% if project.status != 'open' %} <span class="status status-{{ project.status }}">{{ project.get_status_display }}</span>{% endif %}
+                        <span>{{ project.get_sector_display }}{% if project.business_location %}, {{ project.business_location }}{% endif %}</span>
+                    </div>
+                </div>
+            </td>
+            <td class="progress-cell">
+                <div class="funding-line mb-1">
+                    <span class="num fw-semibold">{{ project.amount_raised|floatformat:0|intcomma }} SAR</span>
+                    <small class="num">{{ project.funding_percentage|floatformat:0 }}%</small>
+                </div>
+                <div class="progress-track"><span style="width: {{ project.funding_bar_width }}%"></span></div>
+            </td>
+            <td class="num" data-label="Target">{{ project.funding_required|floatformat:0|intcomma }} SAR</td>
+            <td class="num" data-label="Equity">{{ project.equity_offered|floatformat:0 }}%</td>
+            <td class="num" data-label="Expected return">{{ project.expected_roi|floatformat:0 }}%</td>
+            <td class="text-lg-end"><a href="{% url 'app_business:project_opp' project.id %}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

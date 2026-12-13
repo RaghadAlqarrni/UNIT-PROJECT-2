@@ -15,19 +15,26 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Sign-up: show the fields for the chosen account type.
-  var userType = document.getElementById("id_user_type");
-  if (userType) {
+  var typeInputs = document.querySelectorAll("input[name=user_type]");
+  if (typeInputs.length) {
     var sections = document.querySelectorAll("[data-account-type]");
     var toggle = function () {
+      var checked = document.querySelector("input[name=user_type]:checked");
+      var value = checked ? checked.value : "";
       sections.forEach(function (section) {
-        var active = section.dataset.accountType === userType.value;
+        var active = section.dataset.accountType === value;
         section.hidden = !active;
         section.querySelectorAll("input, select, textarea").forEach(function (field) {
           field.disabled = !active;
         });
       });
     };
-    userType.addEventListener("change", toggle);
+    typeInputs.forEach(function (input) { input.addEventListener("change", toggle); });
     toggle();
   }
+});
+
+// Selects marked data-autosubmit submit their form when changed.
+document.addEventListener("change", function (event) {
+  if (event.target.matches("select[data-autosubmit]")) event.target.form.submit();
 });

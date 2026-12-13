@@ -32,7 +32,8 @@ BUSINESS_REQUIRED = ("project_name", "description", "funding_required")
 class SignUpForm(forms.Form):
     """One form for both account types. Fields for the type that was not chosen are ignored."""
 
-    user_type = forms.ChoiceField(label="I am joining as", choices=[("", "Select..."), ("investor", "Investor"), ("business", "Business owner")])
+    user_type = forms.ChoiceField(label="I am joining as", choices=[("investor", "Investor"), ("business", "Founder")],
+                                  widget=forms.RadioSelect)
     username = forms.CharField(max_length=150, validators=[UnicodeUsernameValidator()],
                                help_text="Letters, digits and @ . + - _ only.")
     email = forms.EmailField(max_length=254)
@@ -101,6 +102,8 @@ class SignUpForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
+            if isinstance(field.widget, forms.RadioSelect):
+                continue
             css = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             if self.is_bound and name in self.errors:
                 css += " is-invalid"

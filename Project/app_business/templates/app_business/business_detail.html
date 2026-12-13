@@ -1,89 +1,42 @@
 {% extends 'app_main/base.html' %}
-{% load static humanize %}
-
-{% block title %}Investment opportunities{% endblock %}
-
+{% block title %}Investment opportunities - Namaa{% endblock %}
 {% block content %}
-<style>
-.io {
-    padding: 10rem 5rem;
-    gap: 3rem;
-}
-
-.card-container {
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    flex-wrap: wrap;
-    padding: 2rem;
-}
-
-.card {
-    background-color: white;
-    border-radius: 25px;
-    overflow: hidden;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    width: 300px;
-    transition: transform 0.3s ease;
-    display: flex;
-    flex-direction: column;
-}
-
-.card:hover {
-    transform: scale(1.03);
-}
-
-.card-img-top {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-}
-.img {
-    border-radius: 40px;
-}
-
-.card-body {
-    padding: 1.5rem;
-    text-align: center;
-    background-color: #F2F2F2;
-}
-
-.card-title {
-    font-weight: bold;
-    margin-bottom: 0.5rem;
-}
-
-.card-text {
-    margin-bottom: 1rem;
-}
-</style>
-
-{% if user.is_authenticated and user.investorprofile or user.is_staff %}
-<h2 class="text-center fw-bold mt-4">Investment opportunities</h2>
-<p class="text-center text-soft">Approved projects that are raising money now.</p>
-<div class="card-container">
-    {% for project in projects %}
-        <div class="card">
-            <img class="card-img-top" src="{{ project.image_url }}" alt="{{ project.project_name }}">
-            <div class="card-body">
-                <h5 class="card-title">{{ project.project_name }}</h5>
-                <p class="card-text small text-secondary">{{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}</p>
-                <p class="card-text">{{ project.description|truncatewords:20 }}</p>
-                <div class="funding-bar mb-1"><span style="width: {{ project.funding_bar_width }}%"></span></div>
-                <p class="small text-secondary mb-3">{{ project.funding_percentage|floatformat:0 }}% of {{ project.funding_required|floatformat:0|intcomma }} SAR</p>
-                <a href="{% url 'app_business:project_opp' project.id %}" class="btn px-4">View details</a>
-            </div>
+<div class="container page">
+    <div class="page-head">
+        <div>
+            <h1>Investment opportunities</h1>
+            <p>Projects approved by our team. Open a project to read its plan, terms and AI brief.</p>
         </div>
-    {% empty %}
-        <p class="text-soft">No open projects right now. Please check back soon.</p>
-    {% endfor %}
-</div>
-{% else %}
-<div class="container text-center my-5">
-    <div class="panel d-inline-block px-5">
-        <h4 class="mb-3">Sign in as an investor to view investment opportunities.</h4>
-        <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn px-4">Sign in</a>
+        {% if not user.is_authenticated %}
+        <a href="{% url 'accounts:sign_up' %}?type=investor" class="btn btn-namaa">Create an investor account</a>
+        {% endif %}
     </div>
+
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+        <nav class="filters" aria-label="Filter by sector">
+            <a href="?sort={{ current_sort }}" class="filter-chip {% if not current_sector %}active{% endif %}">All sectors</a>
+            {% for key, label in sectors %}
+            <a href="?sector={{ key }}&sort={{ current_sort }}" class="filter-chip {% if current_sector == key %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <form method="get" class="d-flex align-items-center gap-2 mb-3">
+            {% if current_sector %}<input type="hidden" name="sector" value="{{ current_sector }}">{% endif %}
+            <label for="sort" class="small text-muted text-nowrap">Sort by</label>
+            <select id="sort" name="sort" class="form-select form-select-sm" data-autosubmit>
+                {% for key, label in sorts %}<option value="{{ key }}" {% if key == current_sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <noscript><button class="btn btn-outline btn-sm">Apply</button></noscript>
+        </form>
+    </div>
+
+    {% if projects %}
+        {% include 'app_business/_deal_table.html' with projects=projects %}
+    {% else %}
+        <div class="empty-state">
+            <h2>No projects in this sector yet</h2>
+            <p class="mx-auto mb-3">Try another sector, or check back after our team approves new listings.</p>
+            <a href="?" class="btn btn-outline">Show all sectors</a>
+        </div>
+    {% endif %}
 </div>
-{% endif %}
 {% endblock %}

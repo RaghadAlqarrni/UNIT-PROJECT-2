@@ -9,7 +9,10 @@ from django.http import HttpRequest
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 
+from django.db.models import Sum
+
 from accounts.models import BusinessProfile
+from ai_analyst.models import ProjectAnalysis
 from .models import Contact
 from .security import client_ip, hit, is_limited
 
@@ -17,10 +20,24 @@ logger = logging.getLogger("namaa.contact")
 
 
 def main_view(request):
-    latest_projects = None
-    if request.user.is_authenticated:
-        latest_projects = BusinessProfile.objects.filter(is_approved=True, status="open").order_by("-id")[:3]
-    return render(request, "app_main/index.html", {"projects": latest_projects})
+    open_projects = list(
+        BusinessProfile.objects.filter(is_approved=True, status="open").order_by("-amount_raised")[:6]
+    )
+    featured = max(open_projects, key=lambda p: p.funding_percentage(), default=None)
+    featured_brief = None
+    if featured is not None:
+        featured_brief = ProjectAnalysis.objects.filter(project=featured, status=ProjectAnalysis.Status.DONE).first()
+    approved = BusinessProfile.objects.filter(is_approved=True)
+    stats = {
+        "open_count": approved.filter(status="open").count(),
+        "raised": approved.aggregate(total=Sum("amount_raised"))["total"] or 0,
+    }
+    return render(request, "app_main/index.html", {
+        "featured": featured,
+        "featured_brief": featured_brief,
+        "projects": [p for p in open_projects if p != featured][:4],
+        "stats": stats,
+    })
 
 
 def contact(request: HttpRequest):

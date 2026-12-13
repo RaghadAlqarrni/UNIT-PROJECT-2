@@ -1,138 +1,152 @@
 {% extends 'app_main/base.html' %}
-{% load static humanize %}
+{% load humanize %}
 {% block title %}{{ project.project_name }} - Namaa{% endblock %}
 {% block content %}
+<div class="container page">
+    <a href="{% url 'app_business:business_detail_view' %}" class="back-link">All opportunities</a>
 
-{% if user.is_authenticated and user.investorprofile or user.is_staff %}
-<div class="container my-4">
-    <a href="{% url 'app_business:business_detail_view' %}" class="text-soft small text-decoration-none"><i class="fas fa-arrow-left me-1"></i> All opportunities</a>
-    <h2 class="fw-bold mt-2 mb-1">{{ project.project_name }}</h2>
-    <p class="text-soft mb-3">
-        {{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}
-    </p>
-    <div class="row g-4">
+    <header class="project-head">
+        <img src="{{ project.image_url }}" alt="">
+        <div>
+            <h1>{{ project.project_name }}</h1>
+            <p>{{ project.company_name|default:project.project_name }}, {{ project.get_sector_display }}{% if project.business_location %}, {{ project.business_location }}{% endif %}</p>
+        </div>
+    </header>
 
-        <div class="col-lg-8 order-2 order-lg-1">
-            <img src="{{ project.image_url }}" class="project-hero-img mb-4" alt="{{ project.project_name }}">
-
-
-            <h5 class="section-title">About the project</h5>
-            <p class="text-soft">{{ project.description }}</p>
+    <div class="row g-5">
+        <div class="col-lg-7 order-2 order-lg-1">
+            <section class="prose-block">
+                <h2>What they do</h2>
+                <p>{{ project.description|linebreaksbr }}</p>
+            </section>
 
             {% if project.revenue_model %}
-            <h5 class="section-title mt-4">Revenue model</h5>
-            <p class="text-soft">{{ project.revenue_model }}</p>
+            <section class="prose-block">
+                <h2>How they make money</h2>
+                <p>{{ project.revenue_model }}</p>
+            </section>
             {% endif %}
 
-            <!-- AI analyst -->
-            <div id="ai-analysis" class="panel ai-card mt-4">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            {% if project.projected_revenue %}
+            <section class="prose-block">
+                <h2>Projected revenue</h2>
+                <p>{{ project.projected_revenue|linebreaksbr }}</p>
+            </section>
+            {% endif %}
+
+            {% if can_see %}
+            <section id="ai-analysis" class="brief">
+                <div class="brief-head">
                     <div>
-                        <span class="ai-badge"><i class="fas fa-wand-magic-sparkles"></i> AI analyst</span>
-                        <h4 class="mt-2 mb-0">Due-diligence brief</h4>
+                        <h2>AI due-diligence brief</h2>
+                        <p>Read from the project profile{% if project.business_plan and project.pitch_deck %}, business plan and pitch deck{% elif project.business_plan %} and business plan{% elif project.pitch_deck %} and pitch deck{% endif %}.</p>
                     </div>
                     {% if ai_enabled %}
                     <form method="post" action="{% url 'ai_analyst:analyze' project.id %}" data-busy-text="Reading the documents...">
                         {% csrf_token %}
                         {% if not analysis %}
-                            <button class="btn px-4">Generate brief</button>
+                            <button class="btn btn-namaa">Write the brief</button>
                         {% elif analysis.is_stale or user.is_staff %}
-                            <button class="btn btn-sm px-3">Refresh brief</button>
+                            <button class="btn btn-outline btn-sm">Rewrite the brief</button>
                         {% endif %}
                     </form>
                     {% endif %}
                 </div>
 
                 {% if analysis %}
-                    <p class="mt-3 mb-0">{{ analysis.summary }}</p>
-
-                    {% if analysis.strengths %}
-                    <h6>Strengths</h6>
-                    <ul>{% for item in analysis.strengths %}<li>{{ item }}</li>{% endfor %}</ul>
+                    {% if analysis.model_name == "sample" %}
+                    <div class="notice mb-3">Sample brief written for this demo, because the AI analyst has no API key on this server. With a key, the same section is written by the model from the uploaded documents.</div>
                     {% endif %}
+                    <p class="mb-0">{{ analysis.summary }}</p>
 
                     {% if analysis.risks %}
-                    <h6>Risks</h6>
-                    <ul class="list-unstyled">
+                    <h3>Risks</h3>
+                    <ul class="risk-list">
                         {% for item in analysis.risks %}
-                        <li><span class="severity severity-{{ item.severity }}">{{ item.severity }}</span>{{ item.risk }}</li>
+                        <li><span class="sev sev-{{ item.severity }}">{{ item.severity|capfirst }}</span><span>{{ item.risk }}</span></li>
                         {% endfor %}
                     </ul>
                     {% endif %}
 
                     {% if analysis.claims_to_verify %}
-                    <h6>Claims to verify</h6>
+                    <h3>Numbers and claims to check</h3>
                     <ul>{% for item in analysis.claims_to_verify %}<li>{{ item }}</li>{% endfor %}</ul>
                     {% endif %}
 
                     {% if analysis.questions_for_founder %}
-                    <h6>Questions to ask the founder</h6>
+                    <h3>Questions to ask the founder</h3>
                     <ul>{% for item in analysis.questions_for_founder %}<li>{{ item }}</li>{% endfor %}</ul>
                     {% endif %}
 
+                    {% if analysis.strengths %}
+                    <h3>Strengths</h3>
+                    <ul>{% for item in analysis.strengths %}<li>{{ item }}</li>{% endfor %}</ul>
+                    {% endif %}
+
                     {% if analysis.missing_information %}
-                    <h6>Missing information</h6>
+                    <h3>Missing from the application</h3>
                     <ul>{% for item in analysis.missing_information %}<li>{{ item }}</li>{% endfor %}</ul>
                     {% endif %}
 
-                    <p class="ai-disclaimer mb-0">
-                        Generated {{ analysis.created_at|naturaltime }} from
+                    <p class="brief-foot mb-0">
+                        {% if analysis.model_name != "sample" %}Written {{ analysis.created_at|naturaltime }} from
                         {% if analysis.documents_used %}the project profile and {{ analysis.documents_used|join:" and "|lower }}{% else %}the project profile only (no documents uploaded){% endif %}.
-                        {% if analysis.is_stale %}The founder has edited the project since then.{% endif %}
+                        {% if analysis.is_stale %}The founder has edited the project since then.{% endif %}{% endif %}
                         This brief is not investment advice and can contain mistakes. Check every point with the founder before you invest.
                     </p>
                 {% elif ai_enabled %}
-                    <p class="text-muted mt-3 mb-0">
-                        The AI analyst reads this project's profile, business plan and pitch deck, then lists its strengths, risks,
-                        numbers worth checking and questions to ask the founder. It takes a few seconds.
-                    </p>
+                    <p class="muted mb-0">No brief yet. The analyst lists risks, numbers worth checking and questions to ask the founder. It takes about ten seconds.</p>
                 {% else %}
-                    <p class="text-muted mt-3 mb-0">The AI analyst is not configured on this server.</p>
+                    <p class="muted mb-0">The AI analyst is switched off on this server, so no brief is available.</p>
                 {% endif %}
+            </section>
+            {% else %}
+            <div class="notice">
+                <strong>Sign in as an investor</strong> to read the business plan, the pitch deck and the AI due-diligence brief, and to invest.
             </div>
+            {% endif %}
         </div>
 
-        <div class="col-lg-4 order-1 order-lg-2">
-            <div class="panel">
-                <div class="d-flex justify-content-between mb-1">
-                    <strong>{{ project.amount_raised|floatformat:0|intcomma }} SAR</strong>
-                    <span class="text-muted">{{ project.funding_percentage|floatformat:0 }}%</span>
+        <aside class="col-lg-5 order-1 order-lg-2">
+            <div class="panel invest-panel">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="status status-{{ project.status }}">{{ project.get_status_display }}</span>
+                    <span class="muted num small">{{ project.funding_percentage|floatformat:0 }}% funded</span>
                 </div>
-                <div class="funding-bar mb-1"><span style="width: {{ project.funding_bar_width }}%"></span></div>
-                <small class="text-muted">raised of {{ project.funding_required|floatformat:0|intcomma }} SAR</small>
+                <div class="big">{{ project.amount_raised|floatformat:0|intcomma }} SAR</div>
+                <p class="muted mb-3">raised of {{ project.funding_required|floatformat:0|intcomma }} SAR</p>
+                <div class="progress-track" role="progressbar" aria-label="Funding progress" aria-valuenow="{{ project.funding_bar_width|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ project.funding_bar_width }}%"></span></div>
 
-                <ul class="list-unstyled mt-4 mb-4">
-                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Equity offered</span><strong>{{ project.equity_offered }}%</strong></li>
-                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Expected return</span><strong>{{ project.expected_roi }}%</strong></li>
-                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Founder</span><strong>{{ project.founder_name|default:"-" }}</strong></li>
-                    <li class="d-flex justify-content-between py-2"><span class="text-muted">Status</span><strong>{{ project.get_status_display }}</strong></li>
+                <ul class="terms-list">
+                    <li><span>Equity offered</span><strong>{{ project.equity_offered|floatformat:"-1" }}%</strong></li>
+                    <li><span>Expected return</span><strong>{{ project.expected_roi|floatformat:"-1" }}%</strong></li>
+                    <li><span>Minimum investment</span><strong>100 SAR</strong></li>
+                    <li><span>Founder</span><strong>{{ project.founder_name|default:"Not listed" }}</strong></li>
+                    <li><span>Founded</span><strong>{{ project.start_date|date:"M Y" }}</strong></li>
                 </ul>
 
-                {% if project.business_plan %}
-                    <a href="{% url 'app_business:project_document' project.id 'business_plan' %}" target="_blank" rel="noopener" class="d-block mb-2 text-success"><i class="fas fa-file-pdf me-1"></i> Business plan</a>
-                {% endif %}
-                {% if project.pitch_deck %}
-                    <a href="{% url 'app_business:project_document' project.id 'pitch_deck' %}" target="_blank" rel="noopener" class="d-block mb-3 text-success"><i class="fas fa-file-pdf me-1"></i> Pitch deck</a>
-                {% endif %}
+                {% if can_see %}{% if project.business_plan or project.pitch_deck %}
+                <ul class="doc-list mb-3">
+                    {% if project.business_plan %}<li><span>Business plan</span><a href="{% url 'app_business:project_document' project.id 'business_plan' %}" target="_blank" rel="noopener">Open PDF</a></li>{% endif %}
+                    {% if project.pitch_deck %}<li><span>Pitch deck</span><a href="{% url 'app_business:project_document' project.id 'pitch_deck' %}" target="_blank" rel="noopener">Open PDF</a></li>{% endif %}
+                </ul>
+                {% endif %}{% endif %}
 
-                {% if project.status == 'open' and user.investorprofile %}
-                    <a href="{% url 'accounts:invest_in_project' project.id %}" class="btn w-100 py-2 fw-bold">Invest now</a>
+                {% if project.status == 'open' %}
+                    {% if user.investorprofile %}
+                        <a href="{% url 'accounts:invest_in_project' project.id %}" class="btn btn-namaa btn-lg w-100">Invest in {{ project.project_name }}</a>
+                        <p class="small muted mt-2 mb-0">Paid from your Namaa wallet.</p>
+                    {% elif user.is_authenticated %}
+                        <p class="small muted mb-0">Only investor accounts can invest. You are signed in as a founder.</p>
+                    {% else %}
+                        <a href="{% url 'accounts:sign_in' %}?next={{ request.path|urlencode }}" class="btn btn-namaa btn-lg w-100">Sign in to invest</a>
+                        <p class="small muted mt-2 mb-0">New here? <a href="{% url 'accounts:sign_up' %}?type=investor">Create an investor account</a>.</p>
+                    {% endif %}
                 {% else %}
-                    <button class="btn w-100 py-2" disabled>{{ project.get_status_display }}</button>
+                    <p class="small muted mb-0">This round is {{ project.get_status_display|lower }} and is no longer taking investments.</p>
                 {% endif %}
-                <small class="text-muted d-block mt-2">Investments are paid from your Namaa wallet.</small>
             </div>
-        </div>
+        </aside>
     </div>
 </div>
-
-{% else %}
-<div class="container text-center my-5">
-    <div class="panel d-inline-block px-5">
-        <h4 class="mb-3">Sign in as an investor to view this opportunity.</h4>
-        <a href="{% url 'accounts:sign_in' %}?next={{ request.path }}" class="btn px-4">Sign in</a>
-    </div>
-</div>
-{% endif %}
-
 {% endblock %}

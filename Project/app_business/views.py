@@ -1,3 +1,4 @@
+from django.db.models import Case, IntegerField, Value, When
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
@@ -8,9 +9,35 @@ from ai_analyst.models import ProjectAnalysis
 from ai_analyst.services import ai_enabled
 
 
+SORTS = {
+    "funded": ("Most funded", "-amount_raised"),
+    "newest": ("Newest", "-created_at"),
+    "target": ("Smallest target", "funding_required"),
+}
+
+
 def projects_view(request):
-    projects = BusinessProfile.objects.filter(is_approved=True).exclude(status="closed").order_by("-created_at")
-    return render(request, "app_business/business_detail.html", {"projects": projects})
+    """Public list of approved projects. Details need an investor account."""
+    projects = BusinessProfile.objects.filter(is_approved=True).exclude(status="closed")
+    sector = request.GET.get("sector", "")
+    if sector in dict(BusinessProfile.SECTOR_CHOICES):
+        projects = projects.filter(sector=sector)
+    else:
+        sector = ""
+    sort = request.GET.get("sort", "funded")
+    if sort not in SORTS:
+        sort = "funded"
+    projects = projects.annotate(
+        open_first=Case(When(status="open", then=Value(0)), default=Value(1), output_field=IntegerField())
+    ).order_by("open_first", SORTS[sort][1])
+    used_sectors = set(BusinessProfile.objects.filter(is_approved=True).values_list("sector", flat=True))
+    return render(request, "app_business/business_detail.html", {
+        "projects": projects,
+        "sectors": [(key, label) for key, label in BusinessProfile.SECTOR_CHOICES if key in used_sectors],
+        "current_sector": sector,
+        "sorts": [(key, label) for key, (label, _) in SORTS.items()],
+        "current_sort": sort,
+    })
 
 
 def business_detail_view(request, project_id):
@@ -19,7 +46,13 @@ def business_detail_view(request, project_id):
     return render(
         request,
         "app_business/business_opp.html",
-        {"project": project, "analysis": analysis, "ai_enabled": ai_enabled()},
+        {
+            "project": project,
+            "analysis": analysis,
+            "ai_enabled": ai_enabled(),
+            "can_see": request.user.is_staff
+            or InvestorProfile.objects.filter(user_id=request.user.id).exists(),
+        },
     )
 
 

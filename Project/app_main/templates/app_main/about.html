@@ -1,43 +1,34 @@
 {% extends 'app_main/base.html' %}
-{% block title %}About Us{% endblock %}
-{% load static %}
-
+{% block title %}About Namaa{% endblock %}
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card shadow-lg p-5">
-                <h2 class="text-center ttext-primary">About Us</h2>
-                <p class="text-center text-muted">Empowering Investors in Saudi Arabia</p>
+<div class="container page">
+  <div class="page-narrow">
+    <h1 class="mb-3">About Namaa</h1>
+    <p class="fs-5 muted mb-5">Namaa connects people in Saudi Arabia who want to back early-stage companies with founders who need their first round. It started as a 2025 bootcamp project and was rebuilt in 2026 with an AI analyst.</p>
 
-                <div class="text-center my-4">
-                    <span class="material-symbols-outlined icon">connect_without_contact</span>
-                </div>
+    <section class="prose-block">
+      <h2>What happens before a project is listed</h2>
+      <p>Founders sign up, describe the company, set the funding target and equity, and upload a business plan and pitch deck. Our team checks the commercial registration and approves the project before any investor can see it. Once a project is live, the founder can no longer change its funding terms.</p>
+    </section>
 
-                <p class="lead text-center">
-                    Our platform is dedicated to helping investors in Saudi Arabia discover new opportunities, 
-                    manage their portfolios, and grow their wealth with confidence.
-                </p>
+    <section class="prose-block">
+      <h2>What the AI brief is, and what it is not</h2>
+      <p>On every project page, investors can ask the analyst for a short due-diligence brief. It reads the profile and the uploaded PDFs and lists strengths, risks with a severity, numbers that do not match between documents, and questions to ask the founder. It is a starting point for your own checks, not advice, and it can be wrong.</p>
+    </section>
 
-                <h4 class="mt-4">Our Mission</h4>
-                <p>
-                    We aim to create a transparent and accessible investment environment that empowers individuals 
-                    and institutions to make informed financial decisions.
-                </p>
+    <section class="prose-block">
+      <h2>How your money moves</h2>
+      <p>You add money to a Namaa wallet by card, then invest from it in 100 SAR steps. An investment is taken from your wallet and added to the project in one step, so two people can never take the same remaining amount. We keep only the last four digits of your card.</p>
+    </section>
 
-                <h4 class="mt-4">Why Choose Us?</h4>
-                <ul>
-                    <li>🌍 Trusted by investors across Saudi Arabia</li>
-                    <li>📈 Access to diverse investment opportunities</li>
-                    <li>🔒 Secure and regulated platform</li>
-                    <li>📊 Data-driven insights to guide your investment journey</li>
-                </ul>
-
-                <div class="text-center mt-4">
-                    <a href="{% url 'app_main:contact' %}" class="btn ">Get in Touch</a>
-                </div>
-            </div>
-        </div>
+    <div class="notice">
+      This site is a portfolio demo. The companies, founders and figures are fictional, and no real payments are taken.
     </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      <a href="{% url 'app_business:business_detail_view' %}" class="btn btn-namaa">Browse opportunities</a>
+      <a href="{% url 'app_main:contact' %}" class="btn btn-outline">Contact us</a>
+    </div>
+  </div>
 </div>
 {% endblock %}

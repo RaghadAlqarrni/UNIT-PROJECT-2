@@ -2,43 +2,30 @@
 {% load humanize %}
 {% block title %}Invest in {{ project.project_name }} - Namaa{% endblock %}
 {% block content %}
-<div class="container my-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="panel">
-                <a href="{% url 'app_business:project_opp' project.id %}" class="text-success small"><i class="fas fa-arrow-left me-1"></i> Back to project</a>
-                <h3 class="mt-2 mb-1">Invest in {{ project.project_name }}</h3>
-                <p class="text-muted mb-4">{{ project.get_sector_display }}{% if project.business_location %} &middot; {{ project.business_location }}{% endif %}</p>
+<div class="auth-wrap">
+    <div class="panel auth-card">
+        <a href="{% url 'app_business:project_opp' project.id %}" class="back-link">{{ project.project_name }}</a>
+        <h1>Invest in {{ project.project_name }}</h1>
+        <p class="lead-line">{{ project.equity_offered|floatformat:"-1" }}% equity for the full {{ project.funding_required|floatformat:0|intcomma }} SAR round. Your share is in proportion to what you put in.</p>
 
-                <div class="row g-3 mb-4 text-center">
-                    <div class="col-6">
-                        <div class="border rounded-3 p-3">
-                            <div class="text-muted small">Your wallet</div>
-                            <div class="fw-bold fs-5">{{ wallet_balance|floatformat:2|intcomma }} SAR</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="border rounded-3 p-3">
-                            <div class="text-muted small">Still needed</div>
-                            <div class="fw-bold fs-5">{{ remaining|floatformat:0|intcomma }} SAR</div>
-                        </div>
-                    </div>
-                </div>
+        <ul class="terms-list mt-0">
+            <li><span>Your wallet</span><strong>{{ wallet_balance|floatformat:2|intcomma }} SAR</strong></li>
+            <li><span>Still needed</span><strong>{{ remaining|floatformat:0|intcomma }} SAR</strong></li>
+        </ul>
 
-                <form method="POST" novalidate>
-                    {% csrf_token %}
-                    <label for="{{ form.amount.id_for_label }}" class="form-label fw-semibold">Amount (SAR)</label>
-                    {{ form.amount }}
-                    {% for error in form.amount.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-                    <div class="form-text">{% if max_amount >= 100 %}You can invest between 100 and {{ max_amount|floatformat:0|intcomma }} SAR.{% else %}{{ form.amount.help_text }}{% endif %}</div>
-                    <button type="submit" class="btn w-100 py-2 fw-bold mt-4">Confirm investment</button>
-                </form>
+        {% if wallet_balance < 100 %}
+        <div class="notice mb-3">You need at least 100 SAR in your wallet. <a href="{% url 'wallet:diposit' %}">Add money first</a>.</div>
+        {% endif %}
 
-                {% if wallet_balance <= 0 %}
-                <p class="small text-muted mt-3 mb-0">Your wallet is empty. <a href="{% url 'wallet:diposit' %}" class="text-success">Add money first</a>.</p>
-                {% endif %}
-            </div>
-        </div>
+        <form method="POST" novalidate data-prevent-double>
+            {% csrf_token %}
+            <label for="{{ form.amount.id_for_label }}" class="form-label">Amount (SAR)</label>
+            {{ form.amount }}
+            {% for error in form.amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            <div class="form-text">{% if max_amount >= 100 %}Between 100 and {{ max_amount|floatformat:0|intcomma }} SAR.{% else %}{{ form.amount.help_text }}{% endif %}</div>
+            <button type="submit" class="btn btn-namaa btn-lg w-100 mt-4">Confirm investment</button>
+        </form>
+        <p class="small muted mt-3 mb-0">The amount leaves your wallet straight away and you get a PDF confirmation by email. Investing in early-stage companies is risky; only invest what you can afford to lose.</p>
     </div>
 </div>
 {% endblock %}
