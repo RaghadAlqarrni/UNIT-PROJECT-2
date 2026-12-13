@@ -215,8 +215,10 @@ a.is_staff = True; a.is_superuser = True; a.set_password(os.environ['ADMIN_PASSW
 
 # ---------------------------------------------------------------- https
 if [ "$PROXY" = "caddy" ]; then
-  log "Configuring HTTPS (Caddy)"
-  cat > /etc/caddy/Caddyfile <<EOF
+  log "Configuring HTTPS (Caddy). Other sites in the Caddyfile are kept"
+  mkdir -p /etc/caddy/sites
+  cat > /etc/caddy/sites/webapps.caddy <<EOF
+# Managed by deploy/install.sh (Namaa and Muzawed)
 $NAMAA_HOST {
     encode gzip
     reverse_proxy 127.0.0.1:$NAMAA_PORT
@@ -227,6 +229,26 @@ $MUZAWED_HOST {
     reverse_proxy 127.0.0.1:$MUZAWED_PORT
 }
 EOF
+  main=/etc/caddy/Caddyfile
+  backup=""
+  if ! grep -qs '^import sites/\*\.caddy' "$main"; then
+    if [ -s "$main" ]; then
+      backup="$main.bak-$(date +%Y%m%d-%H%M%S)"
+      cp -p "$main" "$backup"
+      echo "Backed up the existing Caddyfile to $backup"
+    fi
+    if [ ! -s "$main" ] || grep -qs '/usr/share/caddy' "$main" || grep -qs "$NAMAA_HOST" "$main"; then
+      # Fresh package default, or a file this script wrote earlier: start clean
+      # (the backup above keeps the old content).
+      echo 'import sites/*.caddy' > "$main"
+    else
+      printf '\nimport sites/*.caddy\n' >> "$main"
+    fi
+  fi
+  if ! caddy validate --config "$main" --adapter caddyfile >/dev/null 2>&1; then
+    [ -n "$backup" ] && cp -p "$backup" "$main"
+    fail "The new Caddy config did not validate; the previous Caddyfile was restored."
+  fi
   systemctl enable -q caddy
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 else
