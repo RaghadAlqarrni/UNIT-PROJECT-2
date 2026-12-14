@@ -70,7 +70,7 @@ cd Project
 python manage.py test
 ```
 
-45 tests cover the investment rules (double spending, over-funding, minimum amount, unapproved projects, email failure), card handling, the document permission matrix, upload validation (fake PDFs and images), sign-in lockout, password reset, security headers, sign-up and project editing, and the AI analyst (prompt contents, forced tool use, Gemini's JSON schema, output validation, a non-JSON reply, API failure, access rules, caching, daily limit). The tests use fake Gemini and Claude clients, so they run without an API key.
+46 tests cover the investment rules (double spending, over-funding, minimum amount, unapproved projects, email failure), card handling, the document permission matrix, upload validation (fake PDFs and images), sign-in lockout, password reset, security headers, sign-up and project editing, and the AI analyst (prompt contents, forced tool use, Gemini's JSON schema, output validation, a non-JSON reply, API failure, access rules, caching, daily limit). The tests use fake Gemini and Claude clients, so they run without an API key. One test opens every URL as a visitor, an investor and a founder and fails on any server error.
 
 ## Run it locally
 

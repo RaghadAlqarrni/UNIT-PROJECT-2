@@ -118,6 +118,7 @@ DJANGO_ALLOWED_HOSTS=$2
 DJANGO_CSRF_TRUSTED_ORIGINS=https://$2
 TRUSTED_PROXY_COUNT=1
 SERVE_MEDIA=true
+DJANGO_HSTS_SECONDS=31536000
 ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-$(grep '^ANTHROPIC_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
 GEMINI_API_KEY=${GEMINI_API_KEY:-$(grep '^GEMINI_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
 GEMINI_MODEL=${GEMINI_MODEL:-$(grep '^GEMINI_MODEL=' "$file" 2>/dev/null | cut -d= -f2- || true)}
@@ -230,11 +231,13 @@ if [ "$PROXY" = "caddy" ]; then
 # Managed by deploy/install.sh (Namaa and Muzawed)
 $NAMAA_HOST {
     encode gzip
+    header -Server
     reverse_proxy 127.0.0.1:$NAMAA_PORT
 }
 
 $MUZAWED_HOST {
     encode gzip
+    header -Server
     reverse_proxy 127.0.0.1:$MUZAWED_PORT
 }
 EOF
@@ -275,6 +278,7 @@ server {
     listen [::]:80;
     server_name $host;
     client_max_body_size 12m;
+    server_tokens off;
     location / {
         proxy_pass http://127.0.0.1:$port;
         proxy_set_header Host \$host;
