@@ -286,3 +286,12 @@ small, .small { font-size: 0.875rem; }
   .project-head { grid-template-columns: 64px 1fr; }
   .project-head img { width: 64px; height: 64px; }
 }
+
+/* Wide gutters (g-4/g-5) have negative margins larger than the container padding on phones,
+   which made pages scroll sideways. Use the standard gutter below 768px. */
+@media (max-width: 767.98px) {
+  .row.g-4, .row.g-5 { --bs-gutter-x: 1.5rem; }
+}
+@media (max-width: 575.98px) {
+  .site-footer .footer-grid > div:first-child { flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+}
