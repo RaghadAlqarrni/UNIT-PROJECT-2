@@ -198,6 +198,7 @@ deploy_app muzawed MuzawedProject Muzawed Muzawed "$MUZAWED_PORT" "$MUZAWED_HOST
 # ---------------------------------------------------------------- accounts
 log "Creating the demo account '$DEMO_USER' and the admin accounts"
 ADMIN_FILE="$ENV_DIR/admin-credentials.txt"
+FIRST_ADMIN=false; [ -f "$ADMIN_FILE" ] || FIRST_ADMIN=true
 ADMIN_PASSWORD="$(grep '^password=' "$ADMIN_FILE" 2>/dev/null | cut -d= -f2- || true)"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(14))')}"
 printf 'username=%s_admin\npassword=%s\n' "$DEMO_USER" "$ADMIN_PASSWORD" > "$ADMIN_FILE"
@@ -215,12 +216,18 @@ from django.contrib.auth.models import User
 from accounts.models import InvestorProfile
 from wallet.models import Payment
 u, _ = User.objects.get_or_create(username=os.environ['DEMO_USER'], defaults={'first_name': 'رغد', 'email': 'raghad.demo@namaa.local'})
-u.set_password(os.environ['DEMO_PASSWORD']); u.is_staff = False; u.is_superuser = False; u.save()
+# Only change the password when it differs, so an update does not sign the demo user out.
+if not u.check_password(os.environ['DEMO_PASSWORD']):
+    u.set_password(os.environ['DEMO_PASSWORD'])
+u.is_staff = False; u.is_superuser = False; u.save()
 InvestorProfile.objects.get_or_create(user=u)
 if not Payment.objects.filter(user=u).exists():
     Payment.objects.create(user=u, card_last4='0000', amount=Decimal('50000'), is_successful=True)
-a, _ = User.objects.get_or_create(username=os.environ['DEMO_USER'] + '_admin', defaults={'email': 'admin@namaa.local'})
-a.is_staff = True; a.is_superuser = True; a.set_password(os.environ['ADMIN_PASSWORD']); a.save()
+a, created = User.objects.get_or_create(username=os.environ['DEMO_USER'] + '_admin', defaults={'email': 'admin@namaa.local'})
+# The admin password is set once, when the account is created; a password changed later in the admin is kept.
+if created:
+    a.set_password(os.environ['ADMIN_PASSWORD'])
+a.is_staff = True; a.is_superuser = True; a.save()
 "
 
 run_py muzawed Muzawed "
@@ -228,10 +235,15 @@ import os
 from django.contrib.auth.models import User
 from accounts.models import ProfileBeneficiary
 u, _ = User.objects.get_or_create(username=os.environ['DEMO_USER'], defaults={'first_name': 'رغد', 'email': 'raghad.demo@muzawed.local'})
-u.set_password(os.environ['DEMO_PASSWORD']); u.is_staff = False; u.is_superuser = False; u.save()
+# Only change the password when it differs, so an update does not sign the demo user out.
+if not u.check_password(os.environ['DEMO_PASSWORD']):
+    u.set_password(os.environ['DEMO_PASSWORD'])
+u.is_staff = False; u.is_superuser = False; u.save()
 ProfileBeneficiary.objects.get_or_create(user=u, defaults={'name': 'رغد', 'contact_info': '0500000000', 'city': 'riyadh'})
-a, _ = User.objects.get_or_create(username=os.environ['DEMO_USER'] + '_admin', defaults={'email': 'admin@muzawed.local'})
-a.is_staff = True; a.is_superuser = True; a.set_password(os.environ['ADMIN_PASSWORD']); a.save()
+a, created = User.objects.get_or_create(username=os.environ['DEMO_USER'] + '_admin', defaults={'email': 'admin@muzawed.local'})
+if created:
+    a.set_password(os.environ['ADMIN_PASSWORD'])
+a.is_staff = True; a.is_superuser = True; a.save()
 "
 
 # ---------------------------------------------------------------- https
@@ -341,11 +353,10 @@ Muzawed:  https://$MUZAWED_HOST
 
 Demo account (both sites):  $DEMO_USER / (the DEMO_PASSWORD you chose)
 Other demo users use the same password:
-  Namaa:   investor, qahwa_lab, green_roots, darsak
-  Muzawed: farm_fresh, new_supplier, burger_truck
-Admin account (both sites, keep private):  ${DEMO_USER}_admin / $ADMIN_PASSWORD
+  Namaa:   investor, qahwa_lab, green_roots, darsak, raseed, masar_physio, tamra_box
+  Muzawed: farm_fresh, dairy_hill, nakheel_poultry, new_supplier, burger_truck
+Admin account (both sites):  ${DEMO_USER}_admin / $( $FIRST_ADMIN && echo "$ADMIN_PASSWORD  (shown once; also saved in $ADMIN_FILE)" || echo "(password not shown; change it in the admin pages)" )
 Admin pages: https://$NAMAA_HOST/admin/  and  https://$MUZAWED_HOST/administration/admin/
-(The admin password is also saved in $ADMIN_FILE)
 
 To update later, run this script again. Logs: journalctl -u namaa -u muzawed -f
 EOF
