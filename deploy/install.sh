@@ -106,23 +106,34 @@ chmod 750 "$ENV_DIR"
 
 new_secret() { python3 -c 'import secrets; print(secrets.token_urlsafe(50))'; }
 
+# Values are read before the file is rewritten: "cat > file" empties the file first,
+# so reading it inside the here-document would always find nothing.
+# An AI key saved for either app is reused by both, so it is only ever typed once.
+saved_value() {
+  grep -h "^$1=." "$ENV_DIR"/namaa.env "$ENV_DIR"/muzawed.env 2>/dev/null | head -1 | cut -d= -f2- || true
+}
+
 write_env() {  # name host port
-  local file="$ENV_DIR/$1.env" secret
+  local file="$ENV_DIR/$1.env" secret anthropic gemini gemini_model
   if [ -f "$file" ]; then
     secret="$(grep '^DJANGO_SECRET_KEY=' "$file" | cut -d= -f2-)"
   fi
   secret="${secret:-$(new_secret)}"
-  cat > "$file" <<EOF
+  anthropic="${ANTHROPIC_API_KEY:-$(saved_value ANTHROPIC_API_KEY)}"
+  gemini="${GEMINI_API_KEY:-$(saved_value GEMINI_API_KEY)}"
+  gemini_model="${GEMINI_MODEL:-$(saved_value GEMINI_MODEL)}"
+  cat > "$file.new" <<EOF
 DJANGO_SECRET_KEY=$secret
 DJANGO_ALLOWED_HOSTS=$2
 DJANGO_CSRF_TRUSTED_ORIGINS=https://$2
 TRUSTED_PROXY_COUNT=1
 SERVE_MEDIA=true
 DJANGO_HSTS_SECONDS=31536000
-ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-$(grep '^ANTHROPIC_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
-GEMINI_API_KEY=${GEMINI_API_KEY:-$(grep '^GEMINI_API_KEY=' "$file" 2>/dev/null | cut -d= -f2- || true)}
-GEMINI_MODEL=${GEMINI_MODEL:-$(grep '^GEMINI_MODEL=' "$file" 2>/dev/null | cut -d= -f2- || true)}
+ANTHROPIC_API_KEY=$anthropic
+GEMINI_API_KEY=$gemini
+GEMINI_MODEL=$gemini_model
 EOF
+  mv "$file.new" "$file"
   chown root:"$APP_USER" "$file"
   chmod 640 "$file"
 }
