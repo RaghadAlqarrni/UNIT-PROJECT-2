@@ -10,7 +10,8 @@
 #   DEMO_USER          demo account username (default: raghad)
 #   GEMINI_API_KEY     turns on the AI analyst in Namaa with Google Gemini (kept for later runs)
 #   GEMINI_MODEL       optional, default gemini-3.8-flash
-#   ANTHROPIC_API_KEY  AI triage in Muzawed, and the Namaa analyst when no Gemini key is set
+#                      (also turns on AI triage of support reports in Muzawed)
+#   ANTHROPIC_API_KEY  used by both apps only when no Gemini key is set
 #   BASE_DOMAIN        your own domain; default is <server-ip>.sslip.io (no DNS needed)
 #   BRANCH             git branch to deploy (default: ai-upgrade)
 
@@ -149,6 +150,10 @@ deploy_app() {  # name repo django_dir wsgi_module port host
   manage createcachetable
   manage collectstatic --noinput -v0
   sudo -u "$APP_USER" env DEMO_PASSWORD="$DEMO_PASSWORD" bash -c "set -a; . '$ENV_DIR/$name.env'; set +a; cd '$project' && '$dir/venv/bin/python' manage.py seed_demo --public-demo" | tail -2
+  # Muzawed: triage the open demo reports once an AI key is configured.
+  if [ "$name" = "muzawed" ] && grep -qE '^(GEMINI|ANTHROPIC)_API_KEY=.+' "$ENV_DIR/$name.env"; then
+    manage triage_reports --limit 20 || log "AI triage did not finish; the reports page still works without it."
+  fi
 
   cat > "/etc/systemd/system/$name.service" <<EOF
 [Unit]
