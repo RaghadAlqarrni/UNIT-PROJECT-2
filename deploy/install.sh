@@ -177,7 +177,7 @@ User=$APP_USER
 Group=$APP_USER
 WorkingDirectory=$project
 EnvironmentFile=$ENV_DIR/$name.env
-ExecStart=$dir/venv/bin/gunicorn $module.wsgi --bind 127.0.0.1:$port --workers 2 --timeout 90 --access-logfile -
+ExecStart=$dir/venv/bin/gunicorn $module.wsgi --bind 127.0.0.1:$port --workers 2 --timeout 180 --access-logfile -
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -307,7 +307,7 @@ server {
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_read_timeout 90s;
+        proxy_read_timeout 180s;
     }
 }
 
